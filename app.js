@@ -21,7 +21,7 @@ import {
   setDriveApiUrl,
   setStoredSessionHash,
   sha256Hex,
-} from './storage.js?v=1.0.28';
+} from './storage.js?v=1.0.29';
 
 /* =========================================================
    State
@@ -1065,6 +1065,7 @@ async function openDetailModal(songId, { autoplayVideo = false, focusNotes = fal
   $('#detailBpm').textContent = song.bpm ? `${song.bpm}` : '—';
   $('#detailKey').textContent = song.key || '—';
   $('#detailNotesInput').value = song.notes || '';
+  $('#detailNoteStatus').textContent = '';
 
   renderCategoryOptions($('#detailCategorySelect'), song.categoryId);
   $('#detailCategoryReadonly').textContent = cat.name;
@@ -1637,36 +1638,62 @@ function bindEvents() {
     renderAll();
   });
 
-  let noteSaveTimer = null;
-  $('#detailNotesInput').addEventListener('input', (e) => {
+  async function commitDetailNote({ showToast = false } = {}) {
     const song = state.songs.find((s) => s.id === ui.activeDetailSongId);
     if (!song) return;
-    song.notes = e.target.value;
+    song.notes = $('#detailNotesInput').value;
     saveLocalState(state);
+    renderAll();
+
+    const statusEl = $('#detailNoteStatus');
+    const saveBtn = $('#detailSaveNoteBtn');
 
     if (ui.isAdmin) {
       persist();
+      statusEl.textContent = 'Kaydedildi ✓';
+      if (showToast) toast('Not kaydedildi.');
       return;
     }
 
-    // Öğrenci notunu doğrudan Drive'a (sadece saveNote işlemiyle) kaydet
-    if (!getDriveApiUrl()) return;
+    if (!getDriveApiUrl()) {
+      statusEl.textContent = 'Yerel kaydedildi ✓';
+      if (showToast) toast('Not kaydedildi.');
+      return;
+    }
+
+    statusEl.textContent = 'Kaydediliyor...';
     setSyncStatus('syncing', 'Not kaydediliyor...');
-    clearTimeout(noteSaveTimer);
-    const targetId = song.id;
-    const noteText = song.notes;
-    noteSaveTimer = setTimeout(async () => {
-      try {
-        const res = await driveApiPost({ action: 'saveNote', songId: targetId, notes: noteText });
-        if (res && res.ok) {
-          setSyncStatus('ok', 'Drive ✓');
-        } else {
-          setSyncStatus('error', 'Not kaydedilemedi');
-        }
-      } catch {
+    if (showToast) saveBtn.disabled = true;
+    try {
+      const res = await driveApiPost({ action: 'saveNote', songId: song.id, notes: song.notes });
+      if (res && res.ok) {
+        statusEl.textContent = 'Drive’a kaydedildi ✓';
+        setSyncStatus('ok', 'Drive ✓');
+        if (showToast) toast('Not kaydedildi.');
+      } else {
+        statusEl.textContent = 'Yerel kaydedildi';
         setSyncStatus('error', 'Not kaydedilemedi');
+        if (showToast) toast('Not bu cihaza kaydedildi (Drive için Code.gs güncellemesi gerekebilir).');
       }
-    }, 600);
+    } catch {
+      statusEl.textContent = 'Yerel kaydedildi';
+      setSyncStatus('error', 'Not kaydedilemedi');
+      if (showToast) toast('Not bu cihaza kaydedildi.');
+    } finally {
+      if (showToast) saveBtn.disabled = false;
+    }
+  }
+
+  let noteSaveTimer = null;
+  $('#detailNotesInput').addEventListener('input', () => {
+    $('#detailNoteStatus').textContent = 'Kaydedilmemiş değişiklik...';
+    clearTimeout(noteSaveTimer);
+    noteSaveTimer = setTimeout(() => commitDetailNote({ showToast: false }), 900);
+  });
+
+  $('#detailSaveNoteBtn').addEventListener('click', () => {
+    clearTimeout(noteSaveTimer);
+    commitDetailNote({ showToast: true });
   });
 
   $('#detailAudioPlayBtn').addEventListener('click', () => {

@@ -1206,6 +1206,19 @@ code {
   background: rgba(122, 255, 180, 0.08);
 }
 
+.note-save-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.note-save-hint {
+  font-size: 11px;
+  color: var(--color-electric-mint);
+}
+
 .quick-status-select {
   height: 30px;
   max-width: 145px;
