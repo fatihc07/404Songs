@@ -1129,6 +1129,10 @@ code {
   gap: 8px;
 }
 
+.song-card-footer.is-readonly-footer {
+  justify-content: flex-end;
+}
+
 .quick-status-select {
   height: 30px;
   max-width: 145px;

@@ -21,7 +21,7 @@ import {
   setDriveApiUrl,
   setStoredSessionHash,
   sha256Hex,
-} from './storage.js?v=1.0.22';
+} from './storage.js?v=1.0.23';
 
 /* =========================================================
    State
@@ -524,7 +524,7 @@ function renderSongCard(song) {
         }
       </div>
 
-      <div class="song-card-footer">
+      <div class="song-card-footer ${ui.isAdmin ? '' : 'is-readonly-footer'}">
         ${
           ui.isAdmin
             ? `<select class="quick-status-select" data-quick-status="${escapeHtml(song.id)}" aria-label="Kategori değiştir">
@@ -535,7 +535,7 @@ function renderSongCard(song) {
                   )
                   .join('')}
               </select>`
-            : `<span class="readonly-status-text">${escapeHtml(cat.name)}</span>`
+            : ''
         }
 
         <div class="card-action-group">
