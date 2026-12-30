@@ -14,11 +14,17 @@ const ADMIN_HASH_REMEMBER_KEY = '404songs_admin_hash_remember';
 const DEFAULT_ADMIN_HASH = 'b411746bdf09bde7f1fe70ddc8fa57241a0cb79d14d6e9c27e598635ca7dae4d';
 
 export const DRIVE_FOLDER_URL = 'https://drive.google.com/drive/folders/1ha1JxNSDogJrrubT_gI10-M8XQMjxTAl';
-export const DEFAULT_DRIVE_API_URL = 'https://script.google.com/macros/s/AKfycbxDmbhff1qsbyV6wdS_ukclGJCqkuFh9iEjqJ12teWeJ-3-0BaOdVeJvFMoeqbvmWlW/exec';
+export const DEFAULT_DRIVE_API_URL = 'https://script.google.com/macros/s/AKfycbxkL0fK9CFsis7EcKTZUucZJdqmweINsDMfGaqSwDaJndEZAUBVYsqMUVbgqNvPsKb2Xw/exec';
 
 export function getDriveApiUrl() {
   try {
-    return (localStorage.getItem(DRIVE_API_URL_KEY) || DEFAULT_DRIVE_API_URL || '').trim();
+    const saved = (localStorage.getItem(DRIVE_API_URL_KEY) || '').trim();
+    // Ignore previously embedded broken deployment URL if cached in user's browser
+    if (saved && saved.includes('AKfycbxDmbhff1qsbyV6wdS_ukclGJCqkuFh9iEjqJ12teWeJ-3-0BaOdVeJvFMoeqbvmWlW')) {
+      localStorage.removeItem(DRIVE_API_URL_KEY);
+      return DEFAULT_DRIVE_API_URL;
+    }
+    return saved || DEFAULT_DRIVE_API_URL;
   } catch {
     return DEFAULT_DRIVE_API_URL;
   }
