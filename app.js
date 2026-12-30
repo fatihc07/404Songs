@@ -21,7 +21,7 @@ import {
   setDriveApiUrl,
   setStoredSessionHash,
   sha256Hex,
-} from './storage.js?v=1.0.17';
+} from './storage.js?v=1.0.18';
 
 /* =========================================================
    State
@@ -450,7 +450,6 @@ function renderSongCard(song) {
   const activeCat = cat.kind === 'active';
   const backing = hasBackingTrack(song);
   const thumb = ytThumb(song.youtubeId);
-  const groupReady = Boolean(song.groupReady);
   const isPlaying = ui.playingSongId === song.id && !audioEl.paused;
 
   const badgeClass = done ? 'status-badge is-done' : activeCat ? 'status-badge is-active' : 'status-badge';
@@ -523,20 +522,6 @@ function renderSongCard(song) {
               </div>`
             : `<div class="no-backing-note">Henüz vokalsiz kaydı ekli değil</div>`
         }
-
-        <div class="member-pills" aria-label="Grup hazırlık durumu">
-          ${
-            ui.isAdmin
-              ? `<button type="button" class="member-pill ${groupReady ? 'checked' : ''}" data-toggle-ready="${escapeHtml(song.id)}" title="Grup hazırlık durumunu değiştir">
-                  <span>${groupReady ? '✓' : '·'}</span>
-                  <span>${groupReady ? 'Grup Hazır' : 'Henüz Değiliz'}</span>
-                </button>`
-              : `<span class="member-pill is-readonly ${groupReady ? 'checked' : ''}">
-                  <span>${groupReady ? '✓' : '·'}</span>
-                  <span>${groupReady ? 'Grup Hazır' : 'Henüz Değiliz'}</span>
-                </span>`
-          }
-        </div>
       </div>
 
       <div class="song-card-footer">
@@ -669,7 +654,6 @@ function syncAdminUI() {
   $('#detailEditBtn').hidden = !ui.isAdmin;
   $('#detailAddMp3Btn').hidden = !ui.isAdmin;
   $('#detailNotesInput').readOnly = !ui.isAdmin;
-  $('#detailGroupReadyBtn').disabled = !ui.isAdmin;
   $('#emptyAddBtn').hidden = !ui.isAdmin;
 }
 
@@ -1117,17 +1101,8 @@ async function openDetailModal(songId, { autoplayVideo = false } = {}) {
     $('#detailAudioEmpty').hidden = false;
   }
 
-  renderDetailGroupReady(song);
   openModal('detailModal');
   updatePlaybackUI();
-}
-
-function renderDetailGroupReady(song) {
-  const ready = Boolean(song.groupReady);
-  const btn = $('#detailGroupReadyBtn');
-  btn.classList.toggle('checked', ready);
-  $('#detailGroupReadyText').textContent = ready ? 'Grup olarak hazırız' : 'Henüz değiliz';
-  $('#detailGroupReadyState').textContent = ready ? 'HAZIR ✓' : 'BEKLİYOR';
 }
 
 /* Share Modal */
@@ -1415,21 +1390,6 @@ function bindEvents() {
       openSongModal(editBtn.dataset.editId);
       return;
     }
-    const readyBtn = e.target.closest('[data-toggle-ready]');
-    if (readyBtn) {
-      e.stopPropagation();
-      if (!ui.isAdmin) {
-        toast('Değiştirmek için yönetici girişi yapın.');
-        return;
-      }
-      const song = state.songs.find((s) => s.id === readyBtn.dataset.toggleReady);
-      if (!song) return;
-      song.groupReady = !song.groupReady;
-      persist();
-      renderAll();
-      toast(song.groupReady ? `"${song.title}" → Grup Hazır ✓` : `"${song.title}" → Henüz değiliz`);
-      return;
-    }
     const playVideoBtn = e.target.closest('[data-open-detail-autoplay]');
     if (playVideoBtn) {
       e.stopPropagation();
@@ -1550,16 +1510,6 @@ function bindEvents() {
     if (!song) return;
     song.notes = e.target.value;
     persist();
-  });
-
-  $('#detailGroupReadyBtn').addEventListener('click', () => {
-    if (!ui.isAdmin) return;
-    const song = state.songs.find((s) => s.id === ui.activeDetailSongId);
-    if (!song) return;
-    song.groupReady = !song.groupReady;
-    persist();
-    renderDetailGroupReady(song);
-    renderAll();
   });
 
   $('#detailAudioPlayBtn').addEventListener('click', () => {
