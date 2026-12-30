@@ -21,7 +21,7 @@ import {
   setDriveApiUrl,
   setStoredSessionHash,
   sha256Hex,
-} from './storage.js?v=1.0.27';
+} from './storage.js?v=1.0.28';
 
 /* =========================================================
    State
@@ -538,10 +538,25 @@ function renderSongCard(song) {
                   )
                   .join('')}
               </select>`
-            : ''
+            : `<button type="button" class="card-note-btn" data-open-note="${escapeHtml(song.id)}" title="Şarkıya not ekle / düzenle">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                <span>${song.notes ? 'Notu düzenle' : 'Not ekle'}</span>
+              </button>`
         }
 
         <div class="card-action-group">
+          ${
+            ui.isAdmin
+              ? `<button type="button" class="icon-btn" data-open-note="${escapeHtml(song.id)}" title="${song.notes ? 'Notu düzenle' : 'Not ekle'}" aria-label="Not ekle / düzenle">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+                    <path d="M14 2v6h6" />
+                    <line x1="8" y1="13" x2="16" y2="13" />
+                    <line x1="8" y1="17" x2="13" y2="17" />
+                  </svg>
+                </button>`
+              : ''
+          }
           ${
             song.youtubeId
               ? `<button type="button" class="icon-btn" data-open-detail-autoplay="${escapeHtml(song.id)}" title="Videoyu sitede aç" aria-label="Videoyu sitede aç">
@@ -1033,7 +1048,7 @@ async function handleDeleteCurrentSong() {
 }
 
 /* Detail / Rehearsal Modal */
-async function openDetailModal(songId, { autoplayVideo = false } = {}) {
+async function openDetailModal(songId, { autoplayVideo = false, focusNotes = false } = {}) {
   const song = state.songs.find((s) => s.id === songId);
   if (!song) return;
   ui.activeDetailSongId = songId;
@@ -1106,6 +1121,13 @@ async function openDetailModal(songId, { autoplayVideo = false } = {}) {
 
   openModal('detailModal');
   updatePlaybackUI();
+  if (focusNotes) {
+    setTimeout(() => {
+      const notesEl = $('#detailNotesInput');
+      notesEl.focus();
+      notesEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 80);
+  }
 }
 
 /* In-App YouTube Search Modal */
@@ -1493,6 +1515,12 @@ function bindEvents() {
       e.stopPropagation();
       if (!ui.isAdmin) return;
       openSongModal(editBtn.dataset.editId);
+      return;
+    }
+    const openNoteBtn = e.target.closest('[data-open-note]');
+    if (openNoteBtn) {
+      e.stopPropagation();
+      openDetailModal(openNoteBtn.dataset.openNote, { focusNotes: true });
       return;
     }
     const playVideoBtn = e.target.closest('[data-open-detail-autoplay]');
