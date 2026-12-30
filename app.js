@@ -21,7 +21,7 @@ import {
   setDriveApiUrl,
   setStoredSessionHash,
   sha256Hex,
-} from './storage.js?v=1.0.11';
+} from './storage.js?v=1.0.12';
 
 /* =========================================================
    State
@@ -213,18 +213,32 @@ function toast(msg) {
 
 let driveSyncTimer = null;
 
+function setSyncStatus(mode, text) {
+  const el = $('#driveSyncIndicator');
+  const label = $('#driveSyncText');
+  if (!el || !label) return;
+  el.classList.toggle('is-syncing', mode === 'syncing');
+  el.classList.toggle('is-error', mode === 'error');
+  label.textContent = text;
+}
+
 function persist() {
   saveLocalState(state);
   if (!getDriveApiUrl() || !ui.isAdmin) return;
   const passHash = getStoredSessionHash() || getAdminHash(state);
+  setSyncStatus('syncing', 'Kaydediliyor...');
   clearTimeout(driveSyncTimer);
   driveSyncTimer = setTimeout(async () => {
     try {
       const res = await driveApiPost({ action: 'save', passHash, state });
-      if (res && !res.ok) {
-        console.warn('Drive kayıt hatası:', res.error);
+      if (res && res.ok) {
+        setSyncStatus('ok', 'Drive ✓');
+      } else {
+        setSyncStatus('error', 'Drive hatası');
+        toast(`Drive’a kaydedilemedi: ${res?.error || 'Şifreyi kontrol edin.'}`);
       }
     } catch (err) {
+      setSyncStatus('error', 'Drive hatası');
       console.warn('Drive senkron başarısız:', err);
     }
   }, 250);
@@ -1620,13 +1634,16 @@ async function init() {
   }
 
   if (getDriveApiUrl()) {
+    setSyncStatus('syncing', 'Yükleniyor...');
     const remote = await fetchDriveState();
     if (remote) {
       state = remote;
       saveLocalState(state);
+      setSyncStatus('ok', 'Drive ✓');
       renderAll();
       return;
     }
+    setSyncStatus('error', 'Yerel');
   }
 
   const local = loadLocalState();

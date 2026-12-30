@@ -221,6 +221,49 @@ code {
   color: var(--color-ash-gray);
 }
 
+.sync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-badge);
+  border: 1px solid var(--border-subtle);
+  background: rgba(10, 26, 20, 0.72);
+  font-size: 11px;
+  color: var(--color-smoke);
+  white-space: nowrap;
+}
+
+.sync-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-electric-mint);
+}
+
+.sync-badge.is-syncing {
+  border-color: rgba(227, 255, 239, 0.28);
+  color: var(--color-mint-whisper);
+}
+
+.sync-badge.is-syncing .sync-dot {
+  animation: pulseDot 0.9s ease-in-out infinite;
+}
+
+.sync-badge.is-error {
+  border-color: rgba(255, 140, 140, 0.4);
+  color: #ffb4b4;
+}
+
+.sync-badge.is-error .sync-dot {
+  background: #ff8c8c;
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
 .app-main {
   min-height: calc(100vh - 124px);
 }
