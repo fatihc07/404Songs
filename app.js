@@ -133,6 +133,41 @@ export function parseSongTitleAndArtist(rawTitle = '', channelAuthor = '') {
   return { title: title || rawTitle.trim(), artist };
 }
 
+export function extractDriveFileId(url = '') {
+  const m1 = String(url).match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/);
+  if (m1) return m1[1];
+  const m2 = String(url).match(/drive\.google\.com\/open\?id=([A-Za-z0-9_-]+)/);
+  if (m2) return m2[1];
+  const m3 = String(url).match(/[?&]id=([A-Za-z0-9_-]{10,})/);
+  if (m3 && String(url).includes('drive.google.com')) return m3[1];
+  return null;
+}
+
+export function normalizeAudioUrl(url = '') {
+  const trimmed = String(url || '').trim();
+  if (!trimmed) return { src: '', previewUrl: null, kind: 'direct' };
+
+  const driveId = extractDriveFileId(trimmed);
+  if (driveId) {
+    return {
+      src: `https://drive.google.com/uc?export=download&id=${driveId}`,
+      previewUrl: `https://drive.google.com/file/d/${driveId}/preview`,
+      kind: 'drive',
+    };
+  }
+
+  if (trimmed.includes('dropbox.com/')) {
+    const rawUrl = trimmed.replace(/[?&]dl=0\b/, (m) => (m[0] === '?' ? '?raw=1' : '&raw=1'));
+    return {
+      src: rawUrl.includes('raw=1') ? rawUrl : rawUrl + (rawUrl.includes('?') ? '&raw=1' : '?raw=1'),
+      previewUrl: null,
+      kind: 'dropbox',
+    };
+  }
+
+  return { src: trimmed, previewUrl: null, kind: 'direct' };
+}
+
 function ytThumb(id) {
   return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : '';
 }
@@ -191,8 +226,11 @@ async function resolveSongAudioSource(song) {
     }
   }
   if (song.audioUrl && song.audioUrl.trim()) {
+    const normalized = normalizeAudioUrl(song.audioUrl);
     return {
-      src: song.audioUrl.trim(),
+      src: normalized.src,
+      previewUrl: normalized.previewUrl,
+      kind: normalized.kind,
       label: song.audioFileName || song.audioUrl.trim(),
       isLocal: false,
     };
@@ -230,7 +268,12 @@ async function togglePlaySong(songId) {
   try {
     await audioEl.play();
   } catch {
-    toast('Bağlantı doğrudan oynatılamadı. Google Drive linki ise tarayıcıda açmayı deneyin.');
+    if (resolved.previewUrl) {
+      toast('Drive dosyası gömülü oynatıcıda açılıyor...');
+      await openDetailModal(songId);
+    } else {
+      toast('Ses doğrudan başlatılamadı. Dosyayı veya linki kontrol edin.');
+    }
   }
   updatePlaybackUI();
 }
@@ -389,6 +432,13 @@ function renderSongCard(song) {
           </span>
           ${backing ? `<span class="backing-pill">MP3</span>` : ''}
         </div>
+        ${
+          song.youtubeId
+            ? `<span class="thumb-play-indicator" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19"/></svg>
+              </span>`
+            : ''
+        }
       </div>
 
       <div class="song-card-body">
@@ -434,6 +484,16 @@ function renderSongCard(song) {
         </select>
 
         <div class="card-action-group">
+          ${
+            song.youtubeId
+              ? `<button type="button" class="icon-btn" data-open-detail-autoplay="${escapeHtml(song.id)}" title="Videoyu sitede aç" aria-label="Videoyu sitede aç">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="5" width="20" height="14" rx="4" />
+                    <polygon points="10,9 15,12 10,15" fill="currentColor" stroke="none" />
+                  </svg>
+                </button>`
+              : ''
+          }
           ${
             backing
               ? `<button type="button" class="icon-btn ${isPlaying ? 'is-playing' : ''}" data-play-id="${escapeHtml(song.id)}" title="Vokalsiz MP3 çal" aria-label="Vokalsiz MP3 çal">
@@ -558,6 +618,8 @@ function closeModal(id) {
   el.hidden = true;
   if (id === 'detailModal') {
     $('#detailYtIframe').src = '';
+    const driveIframe = $('#detailDriveAudioIframe');
+    if (driveIframe) driveIframe.src = '';
     ui.activeDetailSongId = null;
   }
   const anyOpen = $$('.modal-backdrop').some((m) => !m.hidden);
@@ -776,7 +838,7 @@ async function handleDeleteCurrentSong() {
 }
 
 /* Detail / Rehearsal Modal */
-async function openDetailModal(songId) {
+async function openDetailModal(songId, { autoplayVideo = false } = {}) {
   const song = state.songs.find((s) => s.id === songId);
   if (!song) return;
   ui.activeDetailSongId = songId;
@@ -800,7 +862,8 @@ async function openDetailModal(songId) {
   if (song.youtubeId) {
     $('#detailYtWrap').hidden = false;
     $('#detailYtEmpty').hidden = true;
-    $('#detailYtIframe').src = `https://www.youtube.com/embed/${song.youtubeId}?rel=0`;
+    const autoParam = autoplayVideo ? '&autoplay=1' : '';
+    $('#detailYtIframe').src = `https://www.youtube.com/embed/${song.youtubeId}?rel=0&playsinline=1${autoParam}`;
     $('#detailOpenYtLink').href = song.youtubeUrl || `https://www.youtube.com/watch?v=${song.youtubeId}`;
     $('#detailOpenYtLink').hidden = false;
   } else {
@@ -812,6 +875,13 @@ async function openDetailModal(songId) {
 
   // Backing Track MP3
   const backing = hasBackingTrack(song);
+  const driveWrap = $('#detailDriveAudioWrap');
+  const driveIframe = $('#detailDriveAudioIframe');
+  if (driveWrap && driveIframe) {
+    driveWrap.hidden = true;
+    driveIframe.src = '';
+  }
+
   if (backing) {
     $('#detailAudioEmpty').hidden = true;
     $('#detailAudioActions').hidden = false;
@@ -822,6 +892,10 @@ async function openDetailModal(songId) {
       $('#detailAudioDownload').href = resolved.src;
       $('#detailAudioDownload').download = song.audioFileName || `${slugify(song.title)}-vokalsiz.mp3`;
       $('#detailAudioDownload').hidden = false;
+      if (resolved.previewUrl && driveWrap && driveIframe) {
+        driveWrap.hidden = false;
+        driveIframe.src = resolved.previewUrl;
+      }
     } else {
       $('#detailAudioName').textContent = 'Yerel dosya bu tarayıcıda bulunamadı.';
       $('#detailAudioDownload').hidden = true;
@@ -990,9 +1064,17 @@ function bindEvents() {
       toast(song.groupReady ? `"${song.title}" → Grup Hazır ✓` : `"${song.title}" → Henüz değiliz`);
       return;
     }
+    const playVideoBtn = e.target.closest('[data-open-detail-autoplay]');
+    if (playVideoBtn) {
+      e.stopPropagation();
+      openDetailModal(playVideoBtn.dataset.openDetailAutoplay, { autoplayVideo: true });
+      return;
+    }
     const openDetail = e.target.closest('[data-open-detail]');
     if (openDetail) {
-      openDetailModal(openDetail.dataset.openDetail);
+      const id = openDetail.dataset.openDetail;
+      const isThumb = openDetail.classList.contains('song-thumb-wrap');
+      openDetailModal(id, { autoplayVideo: isThumb });
     }
   });
 

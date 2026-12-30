@@ -464,6 +464,9 @@
                 <input type="range" class="audio-slider" id="detailAudioSeek" min="0" max="100" value="0" step="0.1" aria-label="Vokalsiz MP3 konumu" />
                 <span class="mono audio-time" id="detailAudioDuration">0:00</span>
               </div>
+              <div class="drive-audio-wrap" id="detailDriveAudioWrap" hidden>
+                <iframe id="detailDriveAudioIframe" title="Google Drive ses oynatıcı" allow="autoplay" loading="lazy"></iframe>
+              </div>
               <div class="audio-panel-empty" id="detailAudioEmpty" hidden>
                 <span>Henüz vokalsiz MP3 eklenmemiş.</span>
                 <button type="button" class="btn btn-ghost btn-sm" id="detailAddMp3Btn">MP3 Ekle</button>
