@@ -21,7 +21,7 @@ import {
   setDriveApiUrl,
   setStoredSessionHash,
   sha256Hex,
-} from './storage.js?v=1.0.25';
+} from './storage.js?v=1.0.26';
 
 /* =========================================================
    State
@@ -1108,6 +1108,97 @@ async function openDetailModal(songId, { autoplayVideo = false } = {}) {
   updatePlaybackUI();
 }
 
+/* In-App YouTube Search Modal */
+const YT_SEARCH_APIS = [
+  (q) => `https://api.piped.private.coffee/search?q=${encodeURIComponent(q)}&filter=videos`,
+  (q) => `https://pipedapi.kavin.rocks/search?q=${encodeURIComponent(q)}&filter=videos`,
+];
+
+let lastYtSearchResults = [];
+
+function openYtSearchModal(initialQuery = '') {
+  if (!ui.isAdmin) {
+    toast('Şarkı eklemek için yönetici girişi gerekir.');
+    return;
+  }
+  if (initialQuery) {
+    $('#ytSearchInput').value = initialQuery;
+  }
+  openModal('ytSearchModal');
+  setTimeout(() => $('#ytSearchInput').focus(), 40);
+}
+
+async function runYouTubeSearch(query) {
+  const resultsEl = $('#ytSearchResults');
+  const submitBtn = $('#ytSearchSubmitBtn');
+  submitBtn.textContent = 'Aranıyor...';
+  submitBtn.disabled = true;
+  resultsEl.innerHTML = '<div class="yt-search-empty">YouTube sonuçları getiriliyor...</div>';
+
+  try {
+    let items = null;
+    for (const makeUrl of YT_SEARCH_APIS) {
+      try {
+        const res = await fetch(makeUrl(query));
+        if (!res.ok) continue;
+        const json = await res.json();
+        const raw = Array.isArray(json.items) ? json.items : Array.isArray(json) ? json : [];
+        if (raw.length) {
+          items = raw
+            .map((it) => {
+              const id = extractYouTubeId(it.url || it.videoId || '');
+              if (!id) return null;
+              return {
+                id,
+                url: `https://www.youtube.com/watch?v=${id}`,
+                title: it.title || 'YouTube Videosu',
+                channel: it.uploaderName || it.author || '',
+                duration: Number(it.duration || it.lengthSeconds || 0),
+              };
+            })
+            .filter(Boolean)
+            .slice(0, 12);
+          break;
+        }
+      } catch {
+        // try next endpoint
+      }
+    }
+
+    if (!items || !items.length) {
+      const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+      resultsEl.innerHTML = `<div class="yt-search-empty">
+        Sonuç alınamadı. <a class="yt-link-chip" href="${escapeHtml(ytUrl)}" target="_blank" rel="noopener noreferrer">YouTube’da aç ↗</a> linki kopyalayıp sayfaya <strong>Cmd+V</strong> ile yapıştırabilirsin.
+      </div>`;
+      return;
+    }
+
+    lastYtSearchResults = items;
+    resultsEl.innerHTML = items
+      .map(
+        (item, idx) => `
+        <div class="yt-result-row">
+          <div class="yt-result-thumb-wrap">
+            <img class="yt-result-thumb" src="${escapeHtml(ytThumb(item.id))}" alt="" loading="lazy" />
+            ${item.duration > 0 ? `<span class="yt-result-dur">${escapeHtml(formatTime(item.duration))}</span>` : ''}
+          </div>
+          <div class="yt-result-meta">
+            <div class="yt-result-title">${escapeHtml(item.title)}</div>
+            <div class="yt-result-channel">${escapeHtml(item.channel || 'YouTube')}</div>
+          </div>
+          <div class="yt-result-actions">
+            <a class="btn btn-ghost btn-sm" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">Aç ↗</a>
+            <button type="button" class="btn btn-primary btn-sm" data-pick-yt="${idx}">Seç &amp; Ekle</button>
+          </div>
+        </div>`
+      )
+      .join('');
+  } finally {
+    submitBtn.textContent = 'Ara';
+    submitBtn.disabled = false;
+  }
+}
+
 /* Share Modal */
 function openShareModal() {
   const apiUrl = getDriveApiUrl();
@@ -1320,6 +1411,36 @@ function bindEvents() {
     });
   });
   $('#openShareBtn').addEventListener('click', openShareModal);
+  $('#openYtSearchBtn').addEventListener('click', () => openYtSearchModal(''));
+  $('#modalOpenYtSearchBtn').addEventListener('click', () => {
+    const q = $('#songTitleInput').value.trim() || $('#songArtistInput').value.trim();
+    openYtSearchModal(q);
+  });
+
+  $('#ytSearchForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const q = $('#ytSearchInput').value.trim();
+    if (q) runYouTubeSearch(q);
+  });
+
+  $('#ytSearchResults').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-pick-yt]');
+    if (!btn) return;
+    const item = lastYtSearchResults[Number(btn.dataset.pickYt)];
+    if (!item) return;
+
+    const { title, artist } = parseSongTitleAndArtist(item.title, item.channel);
+    closeModal('ytSearchModal');
+    if ($('#songModal').hidden) {
+      openSongModal(null);
+    }
+    $('#songYoutubeInput').value = item.url;
+    $('#songTitleInput').value = title;
+    $('#songArtistInput').value = artist;
+    lastFetchedYtId = item.id;
+    showYtPreview(item.id, item.title, item.url);
+    toast(artist ? `Seçildi: ${artist} — ${title}` : `Seçildi: ${title}`);
+  });
 
   // Modal close buttons & backdrop click
   $$('[data-close]').forEach((btn) => {
