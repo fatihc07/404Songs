@@ -13,7 +13,7 @@ import {
   saveLocalState,
   setAdminActive,
   sha256Hex,
-} from './storage.js?v=1.0.6';
+} from './storage.js?v=1.0.7';
 
 /* =========================================================
    State
