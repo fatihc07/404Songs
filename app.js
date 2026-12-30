@@ -9,7 +9,7 @@ import {
   loadLocalState,
   saveAudioBlob,
   saveLocalState,
-} from './storage.js';
+} from './storage.js?v=1.0.4';
 
 /* =========================================================
    State
@@ -681,6 +681,7 @@ function openSongModal(songId = null) {
 
 let ytFetchTimer = null;
 let lastFetchedYtId = null;
+let isFetchingYtMeta = false;
 
 function showYtPreview(videoId, titleText = '', fullUrl = '') {
   const preview = $('#ytPreview');
@@ -703,6 +704,10 @@ async function fetchYouTubeMetadata({ overwrite = true } = {}) {
     toast('Geçerli bir YouTube linki girin.');
     return;
   }
+  if (isFetchingYtMeta) return;
+  isFetchingYtMeta = true;
+  clearTimeout(ytFetchTimer);
+
   const canonicalUrl = `https://www.youtube.com/watch?v=${id}`;
   showYtPreview(id, 'Başlık alınıyor...', canonicalUrl);
   const btn = $('#fetchYtMetaBtn');
@@ -751,6 +756,7 @@ async function fetchYouTubeMetadata({ overwrite = true } = {}) {
     showYtPreview(id, 'YouTube videosu', canonicalUrl);
     toast('Önizleme hazır. Başlık otomatik alınamadıysa elle yazabilirsiniz.');
   } finally {
+    isFetchingYtMeta = false;
     btn.textContent = 'Bilgi Çek';
     btn.disabled = false;
   }
