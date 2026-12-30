@@ -5,11 +5,15 @@ import {
   deleteAudioBlob,
   encodeShareHash,
   fetchSeedData,
+  getAdminHash,
   getAudioBlob,
+  isAdminActive,
   loadLocalState,
   saveAudioBlob,
   saveLocalState,
-} from './storage.js?v=1.0.4';
+  setAdminActive,
+  sha256Hex,
+} from './storage.js?v=1.0.5';
 
 /* =========================================================
    State
@@ -27,6 +31,7 @@ let ui = {
   pendingMp3File: null,
   pendingRemoveMp3: false,
   editingSongId: null,
+  isAdmin: isAdminActive(),
 };
 
 const objectUrlCache = new Map();
@@ -473,14 +478,18 @@ function renderSongCard(song) {
       </div>
 
       <div class="song-card-footer">
-        <select class="quick-status-select" data-quick-status="${escapeHtml(song.id)}" aria-label="Kategori değiştir">
-          ${state.categories
-            .map(
-              (c) =>
-                `<option value="${escapeHtml(c.id)}" ${c.id === song.categoryId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
-            )
-            .join('')}
-        </select>
+        ${
+          ui.isAdmin
+            ? `<select class="quick-status-select" data-quick-status="${escapeHtml(song.id)}" aria-label="Kategori değiştir">
+                ${state.categories
+                  .map(
+                    (c) =>
+                      `<option value="${escapeHtml(c.id)}" ${c.id === song.categoryId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
+                  )
+                  .join('')}
+              </select>`
+            : `<span class="readonly-status-text">${escapeHtml(cat.name)}</span>`
+        }
 
         <div class="card-action-group">
           ${
@@ -504,12 +513,16 @@ function renderSongCard(song) {
                 </button>`
               : ''
           }
-          <button type="button" class="icon-btn" data-edit-id="${escapeHtml(song.id)}" title="Düzenle" aria-label="Düzenle">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 20h9" />
-              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-            </svg>
-          </button>
+          ${
+            ui.isAdmin
+              ? `<button type="button" class="icon-btn" data-edit-id="${escapeHtml(song.id)}" title="Düzenle" aria-label="Düzenle">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                  </svg>
+                </button>`
+              : ''
+          }
         </div>
       </div>
     </article>
@@ -534,14 +547,18 @@ function renderSongListRow(song, index) {
         <div class="list-artist">${escapeHtml(song.artist || '—')}</div>
       </div>
       <div class="list-status-cell">
-        <select class="quick-status-select" data-quick-status="${escapeHtml(song.id)}" aria-label="Kategori değiştir">
-          ${state.categories
-            .map(
-              (c) =>
-                `<option value="${escapeHtml(c.id)}" ${c.id === song.categoryId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
-            )
-            .join('')}
-        </select>
+        ${
+          ui.isAdmin
+            ? `<select class="quick-status-select" data-quick-status="${escapeHtml(song.id)}" aria-label="Kategori değiştir">
+                ${state.categories
+                  .map(
+                    (c) =>
+                      `<option value="${escapeHtml(c.id)}" ${c.id === song.categoryId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
+                  )
+                  .join('')}
+              </select>`
+            : `<span class="readonly-status-text">${escapeHtml(getCategoryById(song.categoryId).name)}</span>`
+        }
       </div>
       <div class="list-specs">${song.bpm ? `${escapeHtml(song.bpm)} BPM` : '—'} ${song.key ? `· ${escapeHtml(song.key)}` : ''}</div>
       <div class="list-mp3">
@@ -558,15 +575,34 @@ function renderSongListRow(song, index) {
         <button type="button" class="icon-btn" data-open-detail="${escapeHtml(song.id)}" title="Prova Modu" aria-label="Prova Modu">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
-        <button type="button" class="icon-btn" data-edit-id="${escapeHtml(song.id)}" title="Düzenle" aria-label="Düzenle">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-        </button>
+        ${
+          ui.isAdmin
+            ? `<button type="button" class="icon-btn" data-edit-id="${escapeHtml(song.id)}" title="Düzenle" aria-label="Düzenle">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              </button>`
+            : ''
+        }
       </div>
     </div>
   `;
 }
 
+function syncAdminUI() {
+  $$('.admin-only').forEach((el) => {
+    el.hidden = !ui.isAdmin;
+  });
+  $('#adminDot').hidden = !ui.isAdmin;
+  $('#adminAuthLabel').textContent = ui.isAdmin ? 'Yönetici · Çıkış' : 'Yönetici Girişi';
+  $('#detailCategoryReadonly').hidden = ui.isAdmin;
+  $('#detailEditBtn').hidden = !ui.isAdmin;
+  $('#detailAddMp3Btn').hidden = !ui.isAdmin;
+  $('#detailNotesInput').readOnly = !ui.isAdmin;
+  $('#detailGroupReadyBtn').disabled = !ui.isAdmin;
+  $('#emptyAddBtn').hidden = !ui.isAdmin;
+}
+
 function renderAll() {
+  syncAdminUI();
   renderMetrics();
   renderCategoryFilters();
   renderModeBanner();
@@ -883,6 +919,8 @@ async function openDetailModal(songId, { autoplayVideo = false } = {}) {
   $('#detailNotesInput').value = song.notes || '';
 
   renderCategoryOptions($('#detailCategorySelect'), song.categoryId);
+  $('#detailCategoryReadonly').textContent = cat.name;
+  syncAdminUI();
 
   // YouTube embed
   if (song.youtubeId) {
@@ -964,9 +1002,57 @@ async function copyText(text, okMsg) {
    Event Bindings
    ========================================================= */
 function bindEvents() {
+  $('#adminAuthBtn').addEventListener('click', () => {
+    if (ui.isAdmin) {
+      ui.isAdmin = false;
+      setAdminActive(false);
+      renderAll();
+      toast('Yönetici modundan çıkıldı.');
+    } else {
+      $('#adminPasswordInput').value = '';
+      openModal('adminLoginModal');
+      setTimeout(() => $('#adminPasswordInput').focus(), 40);
+    }
+  });
+
+  $('#adminLoginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pass = $('#adminPasswordInput').value;
+    const hash = await sha256Hex(pass);
+    if (hash !== getAdminHash(state)) {
+      toast('Şifre hatalı.');
+      $('#adminPasswordInput').select();
+      return;
+    }
+    ui.isAdmin = true;
+    setAdminActive(true, $('#adminRememberCheckbox').checked);
+    closeModal('adminLoginModal');
+    renderAll();
+    toast('Yönetici girişi yapıldı.');
+  });
+
+  $('#changeAdminPassForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const next = $('#newAdminPassInput').value;
+    if (next.length < 4) {
+      toast('Şifre en az 4 karakter olmalı.');
+      return;
+    }
+    state.adminPassHash = await sha256Hex(next);
+    persist();
+    $('#newAdminPassInput').value = '';
+    toast('Yönetici şifresi güncellendi.');
+  });
+
   // Open modals
   ['#openAddSongBtn', '#emptyAddBtn'].forEach((sel) => {
-    $(sel).addEventListener('click', () => openSongModal(null));
+    $(sel).addEventListener('click', () => {
+      if (!ui.isAdmin) {
+        toast('Bu işlem için yönetici girişi gerekir.');
+        return;
+      }
+      openSongModal(null);
+    });
   });
   ['#openShareBtn', '#footerShareBtn'].forEach((sel) => {
     $(sel).addEventListener('click', openShareModal);
@@ -1052,12 +1138,17 @@ function bindEvents() {
     const editBtn = e.target.closest('[data-edit-id]');
     if (editBtn) {
       e.stopPropagation();
+      if (!ui.isAdmin) return;
       openSongModal(editBtn.dataset.editId);
       return;
     }
     const readyBtn = e.target.closest('[data-toggle-ready]');
     if (readyBtn) {
       e.stopPropagation();
+      if (!ui.isAdmin) {
+        toast('Değiştirmek için yönetici girişi yapın.');
+        return;
+      }
       const song = state.songs.find((s) => s.id === readyBtn.dataset.toggleReady);
       if (!song) return;
       song.groupReady = !song.groupReady;
@@ -1083,6 +1174,7 @@ function bindEvents() {
   $('#songsContainer').addEventListener('change', (e) => {
     const select = e.target.closest('[data-quick-status]');
     if (!select) return;
+    if (!ui.isAdmin) return;
     const song = state.songs.find((s) => s.id === select.dataset.quickStatus);
     if (!song) return;
     song.categoryId = select.value;
@@ -1162,9 +1254,11 @@ function bindEvents() {
 
   // Detail modal events
   $('#detailCategorySelect').addEventListener('change', (e) => {
+    if (!ui.isAdmin) return;
     const song = state.songs.find((s) => s.id === ui.activeDetailSongId);
     if (!song) return;
     song.categoryId = e.target.value;
+    $('#detailCategoryReadonly').textContent = getCategoryById(song.categoryId).name;
     const cat = getCategoryById(song.categoryId);
     const badge = $('#detailCategoryBadge');
     badge.className = isDoneCategory(cat)

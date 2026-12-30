@@ -5,6 +5,48 @@
    ========================================================= */
 
 const STATE_KEY = '404songs_state_v1';
+const ADMIN_SESSION_KEY = '404songs_admin_session';
+const ADMIN_REMEMBER_KEY = '404songs_admin_remember';
+// SHA-256 of default PIN "4040"
+const DEFAULT_ADMIN_HASH = 'b411746bdf09bde7f1fe70ddc8fa57241a0cb79d14d6e9c27e598635ca7dae4d';
+
+export async function sha256Hex(text) {
+  const data = new TextEncoder().encode(String(text));
+  const buf = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+export function isAdminActive() {
+  try {
+    return (
+      sessionStorage.getItem(ADMIN_SESSION_KEY) === '1' ||
+      localStorage.getItem(ADMIN_REMEMBER_KEY) === '1'
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function setAdminActive(active, remember = true) {
+  try {
+    if (active) {
+      sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
+      if (remember) localStorage.setItem(ADMIN_REMEMBER_KEY, '1');
+      else localStorage.removeItem(ADMIN_REMEMBER_KEY);
+    } else {
+      sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      localStorage.removeItem(ADMIN_REMEMBER_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function getAdminHash(state) {
+  return state?.adminPassHash || DEFAULT_ADMIN_HASH;
+}
 const DB_NAME = '404songs_audio_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'tracks';
@@ -60,6 +102,7 @@ export function loadLocalState() {
     return {
       categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
       songs: normalizeSongs(parsed.songs),
+      adminPassHash: parsed.adminPassHash || null,
       updatedAt: parsed.updatedAt || new Date().toISOString(),
     };
   } catch {

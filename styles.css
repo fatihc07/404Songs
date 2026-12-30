@@ -1466,6 +1466,47 @@ code {
   flex-direction: column;
 }
 
+.admin-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-electric-mint);
+  box-shadow: 0 0 8px rgba(122, 255, 180, 0.55);
+}
+
+.readonly-field-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: var(--radius-input);
+  background: var(--surface-canvas);
+  border: 1px solid var(--border-subtle);
+  font-size: 13px;
+  color: var(--color-paper-white);
+}
+
+.readonly-status-text {
+  font-size: 12px;
+  color: var(--color-smoke);
+  font-weight: 500;
+}
+
+.remember-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--color-smoke);
+  cursor: pointer;
+}
+
+.remember-row input {
+  accent-color: var(--color-electric-mint);
+}
+
+.modal-sm { max-width: 420px; }
+
 .modal-md { max-width: 520px; }
 .modal-lg { max-width: 680px; }
 .modal-xl { max-width: 980px; }
