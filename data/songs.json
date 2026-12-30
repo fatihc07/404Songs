@@ -1,6 +1,5 @@
 {
   "categories": [
-    { "id": "yeni", "name": "Yeni", "kind": "new" },
     { "id": "calisilacak", "name": "Çalışılacak", "kind": "review" },
     { "id": "prova-yapildi", "name": "Prova Yapıldı", "kind": "active" },
     { "id": "sahneye-hazir", "name": "Sahneye Hazır", "kind": "done" }

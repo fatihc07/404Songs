@@ -21,7 +21,7 @@ import {
   setDriveApiUrl,
   setStoredSessionHash,
   sha256Hex,
-} from './storage.js?v=1.0.23';
+} from './storage.js?v=1.0.24';
 
 /* =========================================================
    State

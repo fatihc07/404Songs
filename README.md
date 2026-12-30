@@ -4,7 +4,7 @@
 
 ## Özellikler
 - **YouTube Link Ekleme:** Link yapıştırıldığında tıklanabilir önizleme kartı, kapak görseli ve video ID otomatik gelir; başlık içinden **şarkıcı** ve **şarkı adı** otomatik ayrıştırılır.
-- **Sabit Kategoriler:** Karışıklığı önlemek için sade ve sabit 4 aşama (*Yeni*, *Çalışılacak*, *Prova Yapıldı*, *Sahneye Hazır*).
+- **Sabit Kategoriler:** Karışıklığı önlemek için sade ve sabit 3 aşama (*Çalışılacak*, *Prova Yapıldı*, *Sahneye Hazır*).
 - **Vokalsiz MP3 (Backing Track) Oynatıcı:**
   - Bilgisayardan sürükle-bırak ile MP3/WAV/M4A yükleme (tarayıcı içinde `IndexedDB`'ye kaydedilir).
   - Veya doğrudan link / Google Drive linki / repo içi `./audio/sarki.mp3` yolu ekleme.

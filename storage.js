@@ -149,14 +149,14 @@ const DB_VERSION = 1;
 const STORE_NAME = 'tracks';
 
 export const DEFAULT_CATEGORIES = [
-  { id: 'yeni', name: 'Yeni', kind: 'new' },
   { id: 'calisilacak', name: 'Çalışılacak', kind: 'review' },
   { id: 'prova-yapildi', name: 'Prova Yapıldı', kind: 'active' },
   { id: 'sahneye-hazir', name: 'Sahneye Hazır', kind: 'done' },
 ];
 
 const LEGACY_CATEGORY_MAP = {
-  yeniler: 'yeni',
+  yeni: 'calisilacak',
+  yeniler: 'calisilacak',
   bakilacak: 'calisilacak',
   calisiliyor: 'prova-yapildi',
   yarim: 'prova-yapildi',
@@ -182,7 +182,7 @@ function normalizeSongs(songs = []) {
     const mappedCat = LEGACY_CATEGORY_MAP[s.categoryId] || s.categoryId;
     return {
       ...s,
-      categoryId: validIds.has(mappedCat) ? mappedCat : 'yeni',
+      categoryId: validIds.has(mappedCat) ? mappedCat : 'calisilacak',
       groupReady: typeof s.groupReady === 'boolean' ? s.groupReady : legacyReady,
     };
   });
