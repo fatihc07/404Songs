@@ -21,7 +21,7 @@ import {
   setDriveApiUrl,
   setStoredSessionHash,
   sha256Hex,
-} from './storage.js?v=1.0.12';
+} from './storage.js?v=1.0.13';
 
 /* =========================================================
    State
@@ -1182,6 +1182,104 @@ function bindEvents() {
     } catch {
       $('#driveStatusBadge').textContent = 'HATA';
       toast('Web App URL’sine ulaşılamadı. Erişimi "Herkes" olarak dağıttığınızdan emin olun.');
+    }
+  });
+
+  $('#driveBackupNowBtn').addEventListener('click', async () => {
+    const passHash = getStoredSessionHash() || getAdminHash(state);
+    try {
+      setSyncStatus('syncing', 'Yedekleniyor...');
+      const res = await driveApiPost({ action: 'backup', passHash });
+      if (res && res.ok) {
+        setSyncStatus('ok', 'Drive ✓');
+        toast(`Yedek alındı: ${res.backup?.name || 'Drive/backups'}`);
+      } else {
+        setSyncStatus('error', 'Yedek hatası');
+        toast(res?.error || 'Apps Script kodunu güncel sürümle yenilemeniz gerekiyor.');
+      }
+    } catch {
+      setSyncStatus('error', 'Yedek hatası');
+      toast('Yedek alınamadı. Bağlantıyı kontrol edin.');
+    }
+  });
+
+  $('#driveReloadBtn').addEventListener('click', async () => {
+    setSyncStatus('syncing', 'Yükleniyor...');
+    const remote = await fetchDriveState();
+    if (remote) {
+      state = remote;
+      saveLocalState(state);
+      setSyncStatus('ok', 'Drive ✓');
+      renderAll();
+      toast('Drive’daki güncel liste yüklendi.');
+    } else {
+      setSyncStatus('error', 'Drive hatası');
+      toast('Drive’dan veri okunamadı.');
+    }
+  });
+
+  $('#driveListBackupsBtn').addEventListener('click', async () => {
+    const listEl = $('#driveBackupsList');
+    const passHash = getStoredSessionHash() || getAdminHash(state);
+    listEl.hidden = false;
+    listEl.innerHTML = '<li class="cat-item"><span class="cat-count mono">Yükleniyor...</span></li>';
+    try {
+      const res = await driveApiPost({ action: 'listBackups', passHash });
+      if (!res || !res.ok) {
+        listEl.innerHTML = '<li class="cat-item"><span class="cat-count mono">Yedek listesi alınamadı (Code.gs güncel mi?)</span></li>';
+        return;
+      }
+      if (!res.backups.length) {
+        listEl.innerHTML = '<li class="cat-item"><span class="cat-count mono">Henüz yedek dosyası yok.</span></li>';
+        return;
+      }
+      listEl.innerHTML = res.backups
+        .slice(0, 12)
+        .map(
+          (b) => `
+          <li class="cat-item">
+            <div class="cat-item-left" style="flex-direction:column;align-items:flex-start;gap:2px;">
+              <span class="mono" style="font-size:12px;">${escapeHtml(b.name)}</span>
+              <span class="cat-count mono">${new Date(b.createdAt).toLocaleString('tr-TR')}</span>
+            </div>
+            <button type="button" class="btn btn-dark btn-sm" data-restore-backup="${escapeHtml(b.id)}">Geri Yükle</button>
+          </li>`
+        )
+        .join('');
+    } catch {
+      listEl.innerHTML = '<li class="cat-item"><span class="cat-count mono">Yedekler yüklenemedi.</span></li>';
+    }
+  });
+
+  $('#driveBackupsList').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-restore-backup]');
+    if (!btn) return;
+    if (!confirm('Seçili yedeği geri yüklemek istediğinize emin misiniz? Mevcut liste bu yedekle değiştirilecek.')) return;
+    const passHash = getStoredSessionHash() || getAdminHash(state);
+    try {
+      setSyncStatus('syncing', 'Geri yükleniyor...');
+      const res = await driveApiPost({
+        action: 'restoreBackup',
+        passHash,
+        backupFileId: btn.dataset.restoreBackup,
+      });
+      if (res && res.ok && res.data) {
+        state = {
+          categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
+          songs: res.data.songs || [],
+          updatedAt: res.data.updatedAt || new Date().toISOString(),
+        };
+        saveLocalState(state);
+        setSyncStatus('ok', 'Drive ✓');
+        renderAll();
+        toast('Yedek başarıyla geri yüklendi.');
+      } else {
+        setSyncStatus('error', 'Hata');
+        toast(res?.error || 'Geri yüklenemedi.');
+      }
+    } catch {
+      setSyncStatus('error', 'Hata');
+      toast('Geri yükleme sırasında hata oluştu.');
     }
   });
 
