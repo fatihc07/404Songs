@@ -153,6 +153,24 @@ function doPost(e) {
       return jsonResponse({ ok: verifyPassword_(passHash) });
     }
 
+    // Öğrencilerin şifre gerekmeden yalnızca mevcut şarkının notunu güncellemesine izin ver
+    if (action === 'saveNote') {
+      const songId = String(body.songId || '').trim();
+      const notes = String(body.notes || '').slice(0, 2000);
+      if (!songId) {
+        return jsonResponse({ ok: false, error: 'songId eksik.' });
+      }
+      const db = readDb_();
+      const idx = (db.songs || []).findIndex(function (s) { return s.id === songId; });
+      if (idx === -1) {
+        return jsonResponse({ ok: false, error: 'Şarkı bulunamadı.' });
+      }
+      db.songs[idx].notes = notes;
+      db.updatedAt = new Date().toISOString();
+      DriveApp.getFileById(DB_FILE_ID).setContent(JSON.stringify(db, null, 2));
+      return jsonResponse({ ok: true, songId: songId, updatedAt: db.updatedAt });
+    }
+
     if (!verifyPassword_(passHash)) {
       return jsonResponse({ ok: false, error: 'Yönetici şifresi geçersiz.' });
     }

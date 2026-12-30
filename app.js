@@ -21,7 +21,7 @@ import {
   setDriveApiUrl,
   setStoredSessionHash,
   sha256Hex,
-} from './storage.js?v=1.0.26';
+} from './storage.js?v=1.0.27';
 
 /* =========================================================
    State
@@ -656,7 +656,7 @@ function syncAdminUI() {
   $('#detailCategoryReadonly').hidden = ui.isAdmin;
   $('#detailEditBtn').hidden = !ui.isAdmin;
   $('#detailAddMp3Btn').hidden = !ui.isAdmin;
-  $('#detailNotesInput').readOnly = !ui.isAdmin;
+  $('#detailNotesInput').readOnly = false;
   $('#emptyAddBtn').hidden = !ui.isAdmin;
 }
 
@@ -1609,12 +1609,36 @@ function bindEvents() {
     renderAll();
   });
 
+  let noteSaveTimer = null;
   $('#detailNotesInput').addEventListener('input', (e) => {
-    if (!ui.isAdmin) return;
     const song = state.songs.find((s) => s.id === ui.activeDetailSongId);
     if (!song) return;
     song.notes = e.target.value;
-    persist();
+    saveLocalState(state);
+
+    if (ui.isAdmin) {
+      persist();
+      return;
+    }
+
+    // Öğrenci notunu doğrudan Drive'a (sadece saveNote işlemiyle) kaydet
+    if (!getDriveApiUrl()) return;
+    setSyncStatus('syncing', 'Not kaydediliyor...');
+    clearTimeout(noteSaveTimer);
+    const targetId = song.id;
+    const noteText = song.notes;
+    noteSaveTimer = setTimeout(async () => {
+      try {
+        const res = await driveApiPost({ action: 'saveNote', songId: targetId, notes: noteText });
+        if (res && res.ok) {
+          setSyncStatus('ok', 'Drive ✓');
+        } else {
+          setSyncStatus('error', 'Not kaydedilemedi');
+        }
+      } catch {
+        setSyncStatus('error', 'Not kaydedilemedi');
+      }
+    }, 600);
   });
 
   $('#detailAudioPlayBtn').addEventListener('click', () => {
