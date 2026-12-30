@@ -41,7 +41,6 @@
       <nav class="topbar-nav" aria-label="Ana menü">
         <button type="button" class="nav-link active" data-nav="board">Repertuvar</button>
         <button type="button" class="nav-link" data-nav="backing">Vokalsiz MP3</button>
-        <button type="button" class="nav-link" id="openCategoriesNavBtn">Kategoriler</button>
       </nav>
 
       <div class="topbar-actions">
@@ -71,7 +70,7 @@
             </svg>
             Yeni Şarkı Ekle
           </button>
-          <button type="button" class="btn btn-ghost" id="heroManageCatsBtn">Kategori Düzenle</button>
+          <button type="button" class="btn btn-ghost" id="heroBackingBtn">Vokalsiz MP3’ler</button>
         </div>
 
         <!-- Compact summary metrics -->
@@ -137,14 +136,6 @@
                 <circle cx="4" cy="18" r="1" fill="currentColor" />
               </svg>
             </button>
-            <div class="rail-spacer"></div>
-            <button type="button" class="rail-btn" id="railAddCatBtn" title="Kategori Ekle / Düzenle" aria-label="Kategori Ekle / Düzenle">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-                <line x1="12" y1="11" x2="12" y2="17" />
-                <line x1="9" y1="14" x2="15" y2="14" />
-              </svg>
-            </button>
           </aside>
 
           <!-- Main Control Room Panel -->
@@ -179,9 +170,6 @@
               <div class="filter-bar" id="categoryFilterBar" role="tablist" aria-label="Kategori filtreleri">
                 <!-- Populated dynamically -->
               </div>
-              <button type="button" class="chip-add-btn" id="inlineAddCatBtn" title="Yeni kategori ekle">
-                + Kategori
-              </button>
             </div>
 
             <!-- Active Backing Track Quick Filter Pill (shown when filtered by backing/youtube rail) -->
@@ -252,7 +240,7 @@
               </svg>
             </div>
             <h3 class="feature-title">Net Süreç Takibi</h3>
-            <p class="feature-body">Yeniler, Bakılacak, Çalışılıyor, Yarım, Sahne Hazır — kendi kategorilerini ekle ve 3 kişilik hazırlık tikleriyle takip et.</p>
+            <p class="feature-body">Yeniler, Bakılacak, Çalışılıyor, Yarım, Sahne Hazır — sabit aşamalar ve tek tıkla “Grup Hazır” durumuyla karışmadan ilerleyin.</p>
           </article>
         </div>
       </div>
@@ -502,8 +490,11 @@
             </div>
 
             <div class="info-block">
-              <div class="info-label">Kimler Çalıştı?</div>
-              <div class="member-checks" id="detailMemberChecks"></div>
+              <div class="info-label">Grup Hazırlık Durumu</div>
+              <button type="button" class="member-check-btn" id="detailGroupReadyBtn">
+                <span id="detailGroupReadyText">Henüz değiliz</span>
+                <span class="member-check-state" id="detailGroupReadyState">BEKLİYOR</span>
+              </button>
             </div>
 
             <div class="info-block">
@@ -521,37 +512,13 @@
     </div>
   </div>
 
-  <!-- MODAL: Category Manager -->
-  <div class="modal-backdrop" id="categoryModal" hidden role="dialog" aria-modal="true" aria-labelledby="catModalTitle">
-    <div class="modal modal-md">
-      <div class="modal-header">
-        <div>
-          <h2 class="modal-title" id="catModalTitle">Kategorileri Yönet</h2>
-          <p class="modal-sub">Repertuvar aşamalarını ekleyin, yeniden adlandırın veya kaldırın.</p>
-        </div>
-        <button type="button" class="modal-close" data-close="categoryModal" aria-label="Kapat">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-      <div class="modal-body">
-        <form id="addCategoryForm" class="input-with-action cat-add-row">
-          <input type="text" id="newCategoryInput" class="field-input" placeholder="Yeni kategori adı (örn: Sahne Hazır, Akustik)" maxlength="32" required />
-          <button type="submit" class="btn btn-primary">Ekle</button>
-        </form>
-        <ul class="cat-list" id="categoryManageList"></ul>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: Share / Sync / Members -->
+  <!-- MODAL: Share / Sync -->
   <div class="modal-backdrop" id="shareModal" hidden role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
     <div class="modal modal-lg">
       <div class="modal-header">
         <div>
-          <h2 class="modal-title" id="shareModalTitle">Paylaşım &amp; Grup Ayarları</h2>
-          <p class="modal-sub">GitHub Pages statik çalıştığı için listeyi öğrencilerle tek tıkla paylaşabilir veya yedekleyebilirsiniz.</p>
+          <h2 class="modal-title" id="shareModalTitle">Paylaşım &amp; Senkron</h2>
+          <p class="modal-sub">GitHub Pages statik çalıştığı için listeyi grupla tek tıkla paylaşabilir veya yedekleyebilirsiniz.</p>
         </div>
         <button type="button" class="modal-close" data-close="shareModal" aria-label="Kapat">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
@@ -560,20 +527,6 @@
         </button>
       </div>
       <div class="modal-body share-body">
-        <!-- Group member names -->
-        <div class="share-card">
-          <h3 class="share-card-title">Grup Üyeleri (3 Kişi)</h3>
-          <p class="share-card-desc">Her şarkıda kimin çalıştığını işaretlemek için görünen isimler.</p>
-          <div class="field-grid-3" id="memberNamesForm">
-            <input type="text" class="field-input" id="memberName0" placeholder="Ben" maxlength="20" />
-            <input type="text" class="field-input" id="memberName1" placeholder="Öğrenci 1" maxlength="20" />
-            <input type="text" class="field-input" id="memberName2" placeholder="Öğrenci 2" maxlength="20" />
-          </div>
-          <div class="share-card-actions">
-            <button type="button" class="btn btn-dark btn-sm" id="saveMembersBtn">İsimleri Kaydet</button>
-          </div>
-        </div>
-
         <!-- Share Link -->
         <div class="share-card">
           <h3 class="share-card-title">Öğrencilerle Hızlı Paylaş</h3>

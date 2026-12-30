@@ -6,7 +6,6 @@
     { "id": "yarim", "name": "Yarım", "kind": "partial" },
     { "id": "tamam", "name": "Sahne Hazır", "kind": "done" }
   ],
-  "members": ["Ben", "Öğrenci 1", "Öğrenci 2"],
   "songs": [
     {
       "id": "sample_1",
@@ -22,7 +21,7 @@
       "audioFileName": null,
       "audioFileSize": null,
       "notes": "Örnek şarkı — Giriş 4 ölçü davul ile başlıyoruz. Nakarat geçişini sıkı tutalım.",
-      "memberChecks": [true, true, true],
+      "groupReady": true,
       "createdAt": "2026-12-20T10:00:00.000Z"
     },
     {
@@ -39,7 +38,7 @@
       "audioFileName": null,
       "audioFileSize": null,
       "notes": "Örnek şarkı — Ana riff senkronuna dikkat. Vokalsiz MP3 eklendiğinde hızı 0.85x yapıp çalışabiliriz.",
-      "memberChecks": [true, true, false],
+      "groupReady": false,
       "createdAt": "2026-12-24T12:00:00.000Z"
     },
     {
@@ -56,7 +55,7 @@
       "audioFileName": null,
       "audioFileSize": null,
       "notes": "Örnek şarkı — Bir sonraki provada bakılacak. Düzenle butonundan kendi YouTube linkinizi veya vokalsiz MP3’ünüzü ekleyebilirsiniz.",
-      "memberChecks": [false, false, false],
+      "groupReady": false,
       "createdAt": "2026-12-28T15:00:00.000Z"
     }
   ],

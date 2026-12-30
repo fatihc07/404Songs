@@ -366,7 +366,7 @@ function renderSongCard(song) {
   const activeCat = cat.kind === 'active';
   const backing = hasBackingTrack(song);
   const thumb = ytThumb(song.youtubeId);
-  const checks = Array.isArray(song.memberChecks) ? song.memberChecks : [false, false, false];
+  const groupReady = Boolean(song.groupReady);
   const isPlaying = ui.playingSongId === song.id && !audioEl.paused;
 
   const badgeClass = done ? 'status-badge is-done' : activeCat ? 'status-badge is-active' : 'status-badge';
@@ -415,16 +415,11 @@ function renderSongCard(song) {
 
         ${song.notes ? `<div class="song-note-preview">${escapeHtml(song.notes)}</div>` : ''}
 
-        <div class="member-pills" aria-label="Çalışma onayları">
-          ${state.members
-            .map(
-              (name, idx) => `
-              <button type="button" class="member-pill ${checks[idx] ? 'checked' : ''}" data-toggle-member="${escapeHtml(song.id)}" data-member-idx="${idx}" title="${escapeHtml(name)} çalıştı olarak işaretle">
-                <span>${checks[idx] ? '✓' : '·'}</span>
-                <span>${escapeHtml(name)}</span>
-              </button>`
-            )
-            .join('')}
+        <div class="member-pills" aria-label="Grup hazırlık durumu">
+          <button type="button" class="member-pill ${groupReady ? 'checked' : ''}" data-toggle-ready="${escapeHtml(song.id)}" title="Grup hazırlık durumunu değiştir">
+            <span>${groupReady ? '✓' : '·'}</span>
+            <span>${groupReady ? 'Grup Hazır' : 'Henüz Değiliz'}</span>
+          </button>
         </div>
       </div>
 
@@ -738,7 +733,7 @@ async function handleSaveSong(e) {
     audioFileName: audioBlobKey ? audioFileName : audioUrl ? audioUrl.split('/').pop() : null,
     audioFileSize: audioBlobKey ? audioFileSize : null,
     notes: $('#songNotesInput').value.trim(),
-    memberChecks: existing?.memberChecks || [false, false, false],
+    groupReady: Boolean(existing?.groupReady),
     createdAt: existing?.createdAt || new Date().toISOString(),
   };
 
@@ -838,58 +833,21 @@ async function openDetailModal(songId) {
     $('#detailAudioEmpty').hidden = false;
   }
 
-  renderDetailMemberChecks(song);
+  renderDetailGroupReady(song);
   openModal('detailModal');
   updatePlaybackUI();
 }
 
-function renderDetailMemberChecks(song) {
-  const checks = Array.isArray(song.memberChecks) ? song.memberChecks : [false, false, false];
-  $('#detailMemberChecks').innerHTML = state.members
-    .map(
-      (name, idx) => `
-      <button type="button" class="member-check-btn ${checks[idx] ? 'checked' : ''}" data-detail-member="${idx}">
-        <span>${escapeHtml(name)}</span>
-        <span class="member-check-state">${checks[idx] ? 'HAZIR ✓' : 'BEKLİYOR'}</span>
-      </button>`
-    )
-    .join('');
-}
-
-/* Category Manager Modal */
-function openCategoryModal() {
-  renderCategoryManageList();
-  openModal('categoryModal');
-}
-
-function renderCategoryManageList() {
-  const counts = new Map();
-  state.songs.forEach((s) => counts.set(s.categoryId, (counts.get(s.categoryId) || 0) + 1));
-
-  $('#categoryManageList').innerHTML = state.categories
-    .map(
-      (cat) => `
-      <li class="cat-item" data-cat-item="${escapeHtml(cat.id)}">
-        <div class="cat-item-left">
-          <span class="live-dot" style="opacity:${isDoneCategory(cat) ? 1 : 0.25}"></span>
-          <input type="text" class="cat-name-input" value="${escapeHtml(cat.name)}" data-rename-cat="${escapeHtml(cat.id)}" aria-label="Kategori adı" />
-        </div>
-        <span class="cat-count mono">${counts.get(cat.id) || 0} şarkı</span>
-        <button type="button" class="icon-btn" data-delete-cat="${escapeHtml(cat.id)}" title="Kategoriyi sil" aria-label="Kategoriyi sil">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
-        </button>
-      </li>`
-    )
-    .join('');
+function renderDetailGroupReady(song) {
+  const ready = Boolean(song.groupReady);
+  const btn = $('#detailGroupReadyBtn');
+  btn.classList.toggle('checked', ready);
+  $('#detailGroupReadyText').textContent = ready ? 'Grup olarak hazırız' : 'Henüz değiliz';
+  $('#detailGroupReadyState').textContent = ready ? 'HAZIR ✓' : 'BEKLİYOR';
 }
 
 /* Share Modal */
 function openShareModal() {
-  $('#memberName0').value = state.members[0] || 'Ben';
-  $('#memberName1').value = state.members[1] || 'Öğrenci 1';
-  $('#memberName2').value = state.members[2] || 'Öğrenci 2';
   openModal('shareModal');
 }
 
@@ -928,8 +886,11 @@ function bindEvents() {
   ['#openAddSongBtn', '#heroAddSongBtn', '#emptyAddBtn'].forEach((sel) => {
     $(sel).addEventListener('click', () => openSongModal(null));
   });
-  ['#openCategoriesNavBtn', '#heroManageCatsBtn', '#inlineAddCatBtn', '#railAddCatBtn'].forEach((sel) => {
-    $(sel).addEventListener('click', openCategoryModal);
+  $('#heroBackingBtn').addEventListener('click', () => {
+    ui.railMode = 'backing';
+    syncRailButtons('backing');
+    renderAll();
+    $('#board').scrollIntoView({ behavior: 'smooth' });
   });
   ['#openShareBtn', '#openShareTopBtn', '#footerShareBtn'].forEach((sel) => {
     $(sel).addEventListener('click', openShareModal);
@@ -1018,16 +979,15 @@ function bindEvents() {
       openSongModal(editBtn.dataset.editId);
       return;
     }
-    const memberBtn = e.target.closest('[data-toggle-member]');
-    if (memberBtn) {
+    const readyBtn = e.target.closest('[data-toggle-ready]');
+    if (readyBtn) {
       e.stopPropagation();
-      const song = state.songs.find((s) => s.id === memberBtn.dataset.toggleMember);
+      const song = state.songs.find((s) => s.id === readyBtn.dataset.toggleReady);
       if (!song) return;
-      if (!Array.isArray(song.memberChecks)) song.memberChecks = [false, false, false];
-      const idx = Number(memberBtn.dataset.memberIdx);
-      song.memberChecks[idx] = !song.memberChecks[idx];
+      song.groupReady = !song.groupReady;
       persist();
       renderAll();
+      toast(song.groupReady ? `"${song.title}" → Grup Hazır ✓` : `"${song.title}" → Henüz değiliz`);
       return;
     }
     const openDetail = e.target.closest('[data-open-detail]');
@@ -1140,16 +1100,12 @@ function bindEvents() {
     persist();
   });
 
-  $('#detailMemberChecks').addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-detail-member]');
-    if (!btn) return;
+  $('#detailGroupReadyBtn').addEventListener('click', () => {
     const song = state.songs.find((s) => s.id === ui.activeDetailSongId);
     if (!song) return;
-    if (!Array.isArray(song.memberChecks)) song.memberChecks = [false, false, false];
-    const idx = Number(btn.dataset.detailMember);
-    song.memberChecks[idx] = !song.memberChecks[idx];
+    song.groupReady = !song.groupReady;
     persist();
-    renderDetailMemberChecks(song);
+    renderDetailGroupReady(song);
     renderAll();
   });
 
@@ -1169,75 +1125,7 @@ function bindEvents() {
     if (id) openSongModal(id);
   });
 
-  // Category modal events
-  $('#addCategoryForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const name = $('#newCategoryInput').value.trim();
-    if (!name) return;
-    let id = slugify(name);
-    if (state.categories.some((c) => c.id === id)) {
-      id = `${id}-${Date.now().toString(36).slice(-3)}`;
-    }
-    state.categories.push({ id, name, kind: /tamam|hazır|hazir|bitti/i.test(name) ? 'done' : 'custom' });
-    $('#newCategoryInput').value = '';
-    persist();
-    renderCategoryManageList();
-    renderAll();
-    toast(`"${name}" kategorisi eklendi.`);
-  });
-
-  $('#categoryManageList').addEventListener('change', (e) => {
-    const input = e.target.closest('[data-rename-cat]');
-    if (!input) return;
-    const cat = state.categories.find((c) => c.id === input.dataset.renameCat);
-    if (!cat) return;
-    const val = input.value.trim();
-    if (!val) {
-      input.value = cat.name;
-      return;
-    }
-    cat.name = val;
-    persist();
-    renderAll();
-    toast('Kategori güncellendi.');
-  });
-
-  $('#categoryManageList').addEventListener('click', (e) => {
-    const delBtn = e.target.closest('[data-delete-cat]');
-    if (!delBtn) return;
-    if (state.categories.length <= 1) {
-      toast('En az bir kategori kalmalıdır.');
-      return;
-    }
-    const id = delBtn.dataset.deleteCat;
-    const fallback = state.categories.find((c) => c.id !== id);
-    const affected = state.songs.filter((s) => s.categoryId === id).length;
-    if (affected && !confirm(`Bu kategoride ${affected} şarkı var. Silinirse "${fallback.name}" kategorisine taşınacak.`)) {
-      return;
-    }
-    state.songs.forEach((s) => {
-      if (s.categoryId === id) s.categoryId = fallback.id;
-    });
-    state.categories = state.categories.filter((c) => c.id !== id);
-    if (ui.selectedCategory === id) ui.selectedCategory = 'all';
-    persist();
-    renderCategoryManageList();
-    renderAll();
-    toast('Kategori silindi.');
-  });
-
   // Share modal events
-  $('#saveMembersBtn').addEventListener('click', () => {
-    state.members = [
-      $('#memberName0').value.trim() || 'Ben',
-      $('#memberName1').value.trim() || 'Öğrenci 1',
-      $('#memberName2').value.trim() || 'Öğrenci 2',
-    ];
-    persist();
-    renderAll();
-    toast('Grup üyesi isimleri güncellendi.');
-  });
-
   $('#copyShareLinkBtn').addEventListener('click', () => {
     const base = window.location.href.split('#')[0];
     const url = base + encodeShareHash(state);
@@ -1247,7 +1135,6 @@ function bindEvents() {
   $('#exportJsonBtn').addEventListener('click', () => {
     const clean = {
       categories: state.categories,
-      members: state.members,
       songs: state.songs,
       updatedAt: new Date().toISOString(),
     };
@@ -1268,14 +1155,7 @@ function bindEvents() {
       const parsed = JSON.parse(text);
       if (!Array.isArray(parsed.songs)) throw new Error('bad format');
       state = {
-        categories:
-          Array.isArray(parsed.categories) && parsed.categories.length
-            ? parsed.categories
-            : state.categories,
-        members:
-          Array.isArray(parsed.members) && parsed.members.length === 3
-            ? parsed.members
-            : state.members,
+        categories: state.categories,
         songs: parsed.songs,
         updatedAt: new Date().toISOString(),
       };

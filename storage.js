@@ -22,10 +22,21 @@ export const DEFAULT_MEMBERS = ['Ben', 'Öğrenci 1', 'Öğrenci 2'];
 export function createDefaultState(songs = []) {
   return {
     categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
-    members: [...DEFAULT_MEMBERS],
     songs,
     updatedAt: new Date().toISOString(),
   };
+}
+
+function normalizeSongs(songs = []) {
+  return songs.map((s) => {
+    const legacyReady = Array.isArray(s.memberChecks)
+      ? s.memberChecks.length > 0 && s.memberChecks.every(Boolean)
+      : false;
+    return {
+      ...s,
+      groupReady: typeof s.groupReady === 'boolean' ? s.groupReady : legacyReady,
+    };
+  });
 }
 
 export function loadLocalState() {
@@ -33,21 +44,12 @@ export function loadLocalState() {
     const raw = localStorage.getItem(STATE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || !Array.isArray(parsed.songs) || !Array.isArray(parsed.categories)) {
+    if (!parsed || !Array.isArray(parsed.songs)) {
       return null;
     }
-    const categories = parsed.categories.length
-      ? parsed.categories.map((c) =>
-          c.id === 'tamam' && c.name === 'Tamamlanmış' ? { ...c, name: 'Sahne Hazır', kind: 'done' } : c
-        )
-      : DEFAULT_CATEGORIES.map((c) => ({ ...c }));
     return {
-      categories,
-      members:
-        Array.isArray(parsed.members) && parsed.members.length === 3
-          ? parsed.members
-          : [...DEFAULT_MEMBERS],
-      songs: parsed.songs,
+      categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
+      songs: normalizeSongs(parsed.songs),
       updatedAt: parsed.updatedAt || new Date().toISOString(),
     };
   } catch {
@@ -70,15 +72,8 @@ export async function fetchSeedData() {
     if (!res.ok) return createDefaultState([]);
     const data = await res.json();
     return {
-      categories:
-        Array.isArray(data.categories) && data.categories.length
-          ? data.categories
-          : DEFAULT_CATEGORIES.map((c) => ({ ...c })),
-      members:
-        Array.isArray(data.members) && data.members.length === 3
-          ? data.members
-          : [...DEFAULT_MEMBERS],
-      songs: Array.isArray(data.songs) ? data.songs : [],
+      categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
+      songs: normalizeSongs(Array.isArray(data.songs) ? data.songs : []),
       updatedAt: data.updatedAt || new Date().toISOString(),
     };
   } catch {
@@ -89,8 +84,6 @@ export async function fetchSeedData() {
 /* URL-hash share support (compact base64 UTF-8 JSON without binary MP3s) */
 export function encodeShareHash(state) {
   const payload = {
-    categories: state.categories,
-    members: state.members,
     songs: state.songs.map((s) => ({
       ...s,
       audioBlobKey: null,
@@ -118,16 +111,12 @@ export function decodeShareHash(hash) {
     }
     const json = new TextDecoder().decode(bytes);
     const parsed = JSON.parse(json);
-    if (!parsed || !Array.isArray(parsed.songs) || !Array.isArray(parsed.categories)) {
+    if (!parsed || !Array.isArray(parsed.songs)) {
       return null;
     }
     return {
-      categories: parsed.categories,
-      members:
-        Array.isArray(parsed.members) && parsed.members.length === 3
-          ? parsed.members
-          : [...DEFAULT_MEMBERS],
-      songs: parsed.songs,
+      categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
+      songs: normalizeSongs(parsed.songs),
       updatedAt: new Date().toISOString(),
     };
   } catch {
