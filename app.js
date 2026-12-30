@@ -21,7 +21,7 @@ import {
   setDriveApiUrl,
   setStoredSessionHash,
   sha256Hex,
-} from './storage.js?v=1.0.21';
+} from './storage.js?v=1.0.22';
 
 /* =========================================================
    State
@@ -1328,13 +1328,9 @@ function bindEvents() {
     });
   });
 
-  // Search & Sort & View toggle
+  // Search & View toggle
   $('#searchInput').addEventListener('input', (e) => {
     ui.searchQuery = e.target.value;
-    renderAll();
-  });
-  $('#sortSelect').addEventListener('change', (e) => {
-    ui.sortBy = e.target.value;
     renderAll();
   });
   $('#viewGridBtn').addEventListener('click', () => {
