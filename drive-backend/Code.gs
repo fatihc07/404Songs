@@ -166,9 +166,8 @@ function doPost(e) {
         return jsonResponse({ ok: false, error: 'Şarkı bulunamadı.' });
       }
       db.songs[idx].notes = notes;
-      db.updatedAt = new Date().toISOString();
-      DriveApp.getFileById(DB_FILE_ID).setContent(JSON.stringify(db, null, 2));
-      return jsonResponse({ ok: true, songId: songId, updatedAt: db.updatedAt });
+      const saved = writeDb_(db);
+      return jsonResponse({ ok: true, songId: songId, updatedAt: saved.updatedAt });
     }
 
     if (!verifyPassword_(passHash)) {
