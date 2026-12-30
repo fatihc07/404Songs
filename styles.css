@@ -915,7 +915,28 @@ code {
   flex-shrink: 0;
 }
 
+.status-badge.is-review {
+  background: rgba(245, 185, 66, 0.14);
+  border-color: rgba(245, 185, 66, 0.48);
+  color: #ffe7b3;
+}
+
+.status-badge.is-review .dot {
+  background: #f5b942;
+}
+
+.status-badge.is-active {
+  background: rgba(92, 200, 255, 0.14);
+  border-color: rgba(92, 200, 255, 0.48);
+  color: #d4f1ff;
+}
+
+.status-badge.is-active .dot {
+  background: #5cc8ff;
+}
+
 .status-badge.is-done {
+  background: rgba(122, 255, 180, 0.14);
   border-color: var(--border-mint);
   color: var(--color-mint-whisper);
 }
@@ -924,9 +945,40 @@ code {
   background: var(--color-electric-mint);
 }
 
-.status-badge.is-active .dot {
-  background: var(--color-mint-whisper);
+.song-card.cat-review {
+  border-color: rgba(245, 185, 66, 0.2);
 }
+
+.song-card.cat-review:hover {
+  border-color: rgba(245, 185, 66, 0.45);
+}
+
+.song-card.cat-active {
+  border-color: rgba(92, 200, 255, 0.2);
+}
+
+.song-card.cat-active:hover {
+  border-color: rgba(92, 200, 255, 0.45);
+}
+
+.song-card.cat-done {
+  border-color: rgba(122, 255, 180, 0.22);
+}
+
+.song-card.cat-done:hover {
+  border-color: rgba(122, 255, 180, 0.48);
+}
+
+.chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.chip-dot.is-review { background: #f5b942; }
+.chip-dot.is-active { background: #5cc8ff; }
+.chip-dot.is-done { background: #7affb4; }
 
 .no-backing-note {
   display: inline-flex;

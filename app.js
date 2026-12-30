@@ -21,7 +21,7 @@ import {
   setDriveApiUrl,
   setStoredSessionHash,
   sha256Hex,
-} from './storage.js?v=1.0.24';
+} from './storage.js?v=1.0.25';
 
 /* =========================================================
    State
@@ -412,7 +412,9 @@ function renderCategoryFilters() {
     </button>`,
     ...state.categories.map((cat) => {
       const active = ui.selectedCategory === cat.id;
+      const dotCls = cat.kind === 'done' ? 'is-done' : cat.kind === 'active' ? 'is-active' : 'is-review';
       return `<button type="button" class="filter-chip ${active ? 'active' : ''}" data-cat="${escapeHtml(cat.id)}" role="tab" aria-selected="${active}">
+        <span class="chip-dot ${dotCls}" aria-hidden="true"></span>
         <span>${escapeHtml(cat.name)}</span>
         <span class="chip-count">${counts.get(cat.id) || 0}</span>
       </button>`;
@@ -452,10 +454,11 @@ function renderSongCard(song) {
   const thumb = ytThumb(song.youtubeId);
   const isPlaying = ui.playingSongId === song.id && !audioEl.paused;
 
-  const badgeClass = done ? 'status-badge is-done' : activeCat ? 'status-badge is-active' : 'status-badge';
+  const kind = done ? 'done' : cat.kind === 'active' ? 'active' : 'review';
+  const badgeClass = `status-badge is-${kind}`;
 
   return `
-    <article class="song-card" data-song-id="${escapeHtml(song.id)}">
+    <article class="song-card cat-${kind}" data-song-id="${escapeHtml(song.id)}">
       <div class="song-thumb-wrap" data-open-detail="${escapeHtml(song.id)}">
         ${
           thumb
@@ -1039,7 +1042,7 @@ async function openDetailModal(songId, { autoplayVideo = false } = {}) {
   const done = isDoneCategory(cat);
 
   const badge = $('#detailCategoryBadge');
-  badge.className = done ? 'status-badge is-done' : cat.kind === 'active' ? 'status-badge is-active' : 'status-badge';
+  badge.className = done ? 'status-badge is-done' : cat.kind === 'active' ? 'status-badge is-active' : 'status-badge is-review';
   badge.innerHTML = `<span class="dot"></span>${escapeHtml(cat.name)}`;
 
   $('#detailTitle').textContent = song.title;
@@ -1479,7 +1482,7 @@ function bindEvents() {
       ? 'status-badge is-done'
       : cat.kind === 'active'
       ? 'status-badge is-active'
-      : 'status-badge';
+      : 'status-badge is-review';
     badge.innerHTML = `<span class="dot"></span>${escapeHtml(cat.name)}`;
     persist();
     renderAll();
