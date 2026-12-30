@@ -21,7 +21,7 @@ import {
   setDriveApiUrl,
   setStoredSessionHash,
   sha256Hex,
-} from './storage.js?v=1.0.15';
+} from './storage.js?v=1.0.16';
 
 /* =========================================================
    State
@@ -506,7 +506,23 @@ function renderSongCard(song) {
 
         ${song.notes ? `<div class="song-note-preview">${escapeHtml(song.notes)}</div>` : ''}
 
-        ${!backing ? `<div class="no-backing-note">Henüz vokalsiz kaydı ekli değil</div>` : ''}
+        ${
+          backing
+            ? `<div class="card-mp3-strip">
+                <button type="button" class="card-mp3-play ${isPlaying ? 'is-playing' : ''}" data-play-id="${escapeHtml(song.id)}" title="Vokalsiz MP3 çal" aria-label="Vokalsiz MP3 çal">
+                  ${
+                    isPlaying
+                      ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
+                      : '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19"/></svg>'
+                  }
+                </button>
+                <div class="card-mp3-info">
+                  <span class="card-mp3-name">${escapeHtml(song.audioFileName || 'Vokalsiz MP3')}</span>
+                  <span class="card-mp3-sub">Vokalsiz MP3${song.audioFileSize ? ` · ${escapeHtml(formatBytes(song.audioFileSize))}` : ''}</span>
+                </div>
+              </div>`
+            : `<div class="no-backing-note">Henüz vokalsiz kaydı ekli değil</div>`
+        }
 
         <div class="member-pills" aria-label="Grup hazırlık durumu">
           ${
