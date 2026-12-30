@@ -1,0 +1,150 @@
+/**
+ * 404Songs — Google Drive Veritabanı & MP3 Depolama Köprüsü (Apps Script Web App)
+ *
+ * Kurulum (1 kez, ~2 dakika):
+ * 1. https://script.google.com adresine git → "Yeni proje"
+ * 2. Bu dosyanın tamamını yapıştır ve kaydet.
+ * 3. Sağ üst "Dağıt (Deploy)" → "Yeni dağıtım (New deployment)"
+ * 4. Tür: "Web uygulaması (Web app)"
+ *    - Şu kişi olarak çalıştır: Ben (fcakmakci07@gmail.com)
+ *    - Erişimi olanlar: Herkes (Anyone)
+ * 5. Çıkan Web App URL'sini (https://script.google.com/macros/s/.../exec)
+ *    404Songs → Ayarlar / Yedek → "Google Drive API URL" alanına yapıştır.
+ */
+
+const FOLDER_ID = '1ha1JxNSDogJrrubT_gI10-M8XQMjxTAl'; // 404Songs
+const MP3_FOLDER_ID = '12-RPqW0UEe6NhGBsIY92-nfeLw9eRVWA'; // 404Songs/mp3
+const DB_FILE_ID = '1_6U4_Dsgd3SOMeApoFzICf5_e85lP2Xd'; // 404Songs/songs.json
+
+// Varsayılan şifre ("4040") SHA-256 özeti
+const DEFAULT_ADMIN_HASH = 'b411746bdf09bde7f1fe70ddc8fa57241a0cb79d14d6e9c27e598635ca7dae4d';
+
+function jsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function sha256Hex_(input) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(input || ''));
+  return bytes
+    .map(function (b) {
+      const v = b < 0 ? b + 256 : b;
+      return ('0' + v.toString(16)).slice(-2);
+    })
+    .join('');
+}
+
+function getStoredAdminHash_() {
+  const props = PropertiesService.getScriptProperties();
+  return props.getProperty('ADMIN_PASS_HASH') || DEFAULT_ADMIN_HASH;
+}
+
+function verifyPassword_(passHash) {
+  if (!passHash) return false;
+  return String(passHash) === getStoredAdminHash_();
+}
+
+function readDb_() {
+  const file = DriveApp.getFileById(DB_FILE_ID);
+  const text = file.getBlob().getDataAsString('UTF-8');
+  return JSON.parse(text);
+}
+
+function writeDb_(data) {
+  const file = DriveApp.getFileById(DB_FILE_ID);
+  const clean = {
+    categories: data.categories || [],
+    songs: data.songs || [],
+    updatedAt: new Date().toISOString(),
+  };
+  file.setContent(JSON.stringify(clean, null, 2));
+  return clean;
+}
+
+function doGet(e) {
+  try {
+    const action = (e && e.parameter && e.parameter.action) || 'list';
+    if (action === 'ping') {
+      return jsonResponse({ ok: true, folderId: FOLDER_ID, mp3FolderId: MP3_FOLDER_ID });
+    }
+    if (action === 'list') {
+      const db = readDb_();
+      return jsonResponse({ ok: true, data: db });
+    }
+    return jsonResponse({ ok: false, error: 'Bilinmeyen GET işlemi' });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: String(err) });
+  }
+}
+
+function doPost(e) {
+  try {
+    const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const action = body.action;
+    const passHash = body.passHash || (body.password ? sha256Hex_(body.password) : '');
+
+    if (action === 'verify') {
+      return jsonResponse({ ok: verifyPassword_(passHash) });
+    }
+
+    if (!verifyPassword_(passHash)) {
+      return jsonResponse({ ok: false, error: 'Yönetici şifresi geçersiz.' });
+    }
+
+    if (action === 'save') {
+      const saved = writeDb_(body.state || {});
+      return jsonResponse({ ok: true, data: saved });
+    }
+
+    if (action === 'uploadMp3') {
+      if (!body.base64 || !body.fileName) {
+        return jsonResponse({ ok: false, error: 'Dosya verisi eksik.' });
+      }
+      const mp3Folder = DriveApp.getFolderById(MP3_FOLDER_ID);
+      const decoded = Utilities.base64Decode(body.base64);
+      const mimeType = body.mimeType || 'audio/mpeg';
+      const blob = Utilities.newBlob(decoded, mimeType, body.fileName);
+      const file = mp3Folder.createFile(blob);
+
+      // Öğrencilerin site üzerinden doğrudan dinleyebilmesi için bağlantıyla görüntüleme izni
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+      const fileId = file.getId();
+      return jsonResponse({
+        ok: true,
+        fileId: fileId,
+        fileName: file.getName(),
+        fileSize: file.getSize(),
+        streamUrl: 'https://drive.google.com/file/d/' + fileId + '/view?usp=sharing',
+        previewUrl: 'https://drive.google.com/file/d/' + fileId + '/preview',
+      });
+    }
+
+    if (action === 'deleteMp3') {
+      const fileId = body.fileId;
+      if (!fileId) {
+        return jsonResponse({ ok: false, error: 'fileId eksik.' });
+      }
+      try {
+        const file = DriveApp.getFileById(fileId);
+        file.setTrashed(true);
+        return jsonResponse({ ok: true, trashed: true, fileId: fileId });
+      } catch (trashErr) {
+        return jsonResponse({ ok: false, error: 'Drive dosyası bulunamadı veya silinemedi: ' + trashErr });
+      }
+    }
+
+    if (action === 'changePassword') {
+      if (!body.newPassHash) {
+        return jsonResponse({ ok: false, error: 'Yeni şifre özeti eksik.' });
+      }
+      PropertiesService.getScriptProperties().setProperty('ADMIN_PASS_HASH', String(body.newPassHash));
+      return jsonResponse({ ok: true });
+    }
+
+    return jsonResponse({ ok: false, error: 'Bilinmeyen POST işlemi: ' + action });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: String(err) });
+  }
+}

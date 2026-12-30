@@ -5,10 +5,98 @@
    ========================================================= */
 
 const STATE_KEY = '404songs_state_v1';
+const DRIVE_API_URL_KEY = '404songs_drive_api_url';
 const ADMIN_SESSION_KEY = '404songs_admin_session';
 const ADMIN_REMEMBER_KEY = '404songs_admin_remember';
+const ADMIN_HASH_SESSION_KEY = '404songs_admin_hash_session';
+const ADMIN_HASH_REMEMBER_KEY = '404songs_admin_hash_remember';
 // SHA-256 of default PIN "4040"
 const DEFAULT_ADMIN_HASH = 'b411746bdf09bde7f1fe70ddc8fa57241a0cb79d14d6e9c27e598635ca7dae4d';
+
+export const DRIVE_FOLDER_URL = 'https://drive.google.com/drive/folders/1ha1JxNSDogJrrubT_gI10-M8XQMjxTAl';
+
+export function getDriveApiUrl() {
+  try {
+    return (localStorage.getItem(DRIVE_API_URL_KEY) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+export function setDriveApiUrl(url) {
+  try {
+    const clean = (url || '').trim();
+    if (clean) localStorage.setItem(DRIVE_API_URL_KEY, clean);
+    else localStorage.removeItem(DRIVE_API_URL_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function getStoredSessionHash() {
+  try {
+    return (
+      sessionStorage.getItem(ADMIN_HASH_SESSION_KEY) ||
+      localStorage.getItem(ADMIN_HASH_REMEMBER_KEY) ||
+      ''
+    );
+  } catch {
+    return '';
+  }
+}
+
+export function setStoredSessionHash(hash, remember = true) {
+  try {
+    if (hash) {
+      sessionStorage.setItem(ADMIN_HASH_SESSION_KEY, hash);
+      if (remember) localStorage.setItem(ADMIN_HASH_REMEMBER_KEY, hash);
+      else localStorage.removeItem(ADMIN_HASH_REMEMBER_KEY);
+    } else {
+      sessionStorage.removeItem(ADMIN_HASH_SESSION_KEY);
+      localStorage.removeItem(ADMIN_HASH_REMEMBER_KEY);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export async function driveApiGet(action = 'list') {
+  const url = getDriveApiUrl();
+  if (!url) return null;
+  const sep = url.includes('?') ? '&' : '?';
+  const res = await fetch(`${url}${sep}action=${encodeURIComponent(action)}`, {
+    method: 'GET',
+    cache: 'no-cache',
+  });
+  if (!res.ok) throw new Error(`Drive API HTTP ${res.status}`);
+  return res.json();
+}
+
+export async function driveApiPost(payload) {
+  const url = getDriveApiUrl();
+  if (!url) return null;
+  // text/plain prevents CORS preflight against Apps Script Web App
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(`Drive API HTTP ${res.status}`);
+  return res.json();
+}
+
+export function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const comma = result.indexOf(',');
+      resolve(comma >= 0 ? result.slice(comma + 1) : result);
+    };
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
 
 export async function sha256Hex(text) {
   const data = new TextEncoder().encode(String(text));
@@ -29,15 +117,17 @@ export function isAdminActive() {
   }
 }
 
-export function setAdminActive(active, remember = true) {
+export function setAdminActive(active, remember = true, passHash = '') {
   try {
     if (active) {
       sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
       if (remember) localStorage.setItem(ADMIN_REMEMBER_KEY, '1');
       else localStorage.removeItem(ADMIN_REMEMBER_KEY);
+      if (passHash) setStoredSessionHash(passHash, remember);
     } else {
       sessionStorage.removeItem(ADMIN_SESSION_KEY);
       localStorage.removeItem(ADMIN_REMEMBER_KEY);
+      setStoredSessionHash('');
     }
   } catch {
     // ignore storage errors
@@ -117,6 +207,24 @@ export function saveLocalState(state) {
   } catch (err) {
     console.warn('localStorage kaydedilemedi:', err);
   }
+}
+
+export async function fetchDriveState() {
+  const apiUrl = getDriveApiUrl();
+  if (!apiUrl) return null;
+  try {
+    const res = await driveApiGet('list');
+    if (res && res.ok && res.data && Array.isArray(res.data.songs)) {
+      return {
+        categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
+        songs: normalizeSongs(res.data.songs),
+        updatedAt: res.data.updatedAt || new Date().toISOString(),
+      };
+    }
+  } catch (err) {
+    console.warn('Drive veritabanı okunamadı:', err);
+  }
+  return null;
 }
 
 export async function fetchSeedData() {

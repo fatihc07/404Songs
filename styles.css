@@ -2103,6 +2103,13 @@ code {
   gap: 10px;
 }
 
+.share-card-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .share-card-title {
   margin: 0;
   font-size: 15px;

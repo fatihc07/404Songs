@@ -3,17 +3,25 @@ import {
   createDefaultState,
   decodeShareHash,
   deleteAudioBlob,
+  driveApiGet,
+  driveApiPost,
   encodeShareHash,
+  fetchDriveState,
   fetchSeedData,
+  fileToBase64,
   getAdminHash,
   getAudioBlob,
+  getDriveApiUrl,
+  getStoredSessionHash,
   isAdminActive,
   loadLocalState,
   saveAudioBlob,
   saveLocalState,
   setAdminActive,
+  setDriveApiUrl,
+  setStoredSessionHash,
   sha256Hex,
-} from './storage.js?v=1.0.8';
+} from './storage.js?v=1.0.9';
 
 /* =========================================================
    State
@@ -203,8 +211,23 @@ function toast(msg) {
   }, 2600);
 }
 
+let driveSyncTimer = null;
+
 function persist() {
   saveLocalState(state);
+  if (!getDriveApiUrl() || !ui.isAdmin) return;
+  const passHash = getStoredSessionHash() || getAdminHash(state);
+  clearTimeout(driveSyncTimer);
+  driveSyncTimer = setTimeout(async () => {
+    try {
+      const res = await driveApiPost({ action: 'save', passHash, state });
+      if (res && !res.ok) {
+        console.warn('Drive kayıt hatası:', res.error);
+      }
+    } catch (err) {
+      console.warn('Drive senkron başarısız:', err);
+    }
+  }, 250);
 }
 
 /* =========================================================
@@ -825,31 +848,85 @@ async function handleSaveSong(e) {
   let audioBlobKey = existing?.audioBlobKey || null;
   let audioFileName = existing?.audioFileName || null;
   let audioFileSize = existing?.audioFileSize || null;
+  let driveFileId = existing?.driveFileId || null;
+  let finalAudioUrl = audioUrl;
 
-  if (ui.pendingRemoveMp3 && audioBlobKey) {
-    await deleteAudioBlob(audioBlobKey);
-    const cached = objectUrlCache.get(audioBlobKey);
-    if (cached) {
-      URL.revokeObjectURL(cached);
-      objectUrlCache.delete(audioBlobKey);
+  const passHash = getStoredSessionHash() || getAdminHash(state);
+  const useDrive = Boolean(getDriveApiUrl());
+
+  if (ui.pendingRemoveMp3) {
+    if (driveFileId && useDrive) {
+      try {
+        await driveApiPost({ action: 'deleteMp3', passHash, fileId: driveFileId });
+      } catch (err) {
+        console.warn('Drive MP3 silinemedi:', err);
+      }
+      driveFileId = null;
     }
-    audioBlobKey = null;
+    if (audioBlobKey) {
+      await deleteAudioBlob(audioBlobKey);
+      const cached = objectUrlCache.get(audioBlobKey);
+      if (cached) {
+        URL.revokeObjectURL(cached);
+        objectUrlCache.delete(audioBlobKey);
+      }
+      audioBlobKey = null;
+    }
     audioFileName = null;
     audioFileSize = null;
   }
 
   if (ui.pendingMp3File) {
-    const newKey = uid('mp3');
-    try {
-      await saveAudioBlob(newKey, ui.pendingMp3File);
-      if (audioBlobKey) {
-        await deleteAudioBlob(audioBlobKey);
+    if (useDrive) {
+      const saveBtn = $('#saveSongBtn');
+      const prevText = saveBtn.textContent;
+      saveBtn.textContent = 'Drive’a yükleniyor...';
+      saveBtn.disabled = true;
+      try {
+        const base64 = await fileToBase64(ui.pendingMp3File);
+        const up = await driveApiPost({
+          action: 'uploadMp3',
+          passHash,
+          fileName: ui.pendingMp3File.name,
+          mimeType: ui.pendingMp3File.type || 'audio/mpeg',
+          base64,
+        });
+        if (!up || !up.ok) throw new Error(up?.error || 'Drive upload failed');
+        // Replace old Drive file cleanly if updating
+        if (driveFileId) {
+          driveApiPost({ action: 'deleteMp3', passHash, fileId: driveFileId }).catch(() => {});
+        }
+        driveFileId = up.fileId;
+        finalAudioUrl = up.streamUrl;
+        audioFileName = up.fileName;
+        audioFileSize = up.fileSize;
+        audioBlobKey = null;
+        toast('MP3 doğrudan Google Drive’a yüklendi.');
+      } catch (err) {
+        console.warn('Drive yükleme hatası:', err);
+        toast('Drive’a yüklenemedi; dosya yerel olarak kaydedildi.');
+        const newKey = uid('mp3');
+        await saveAudioBlob(newKey, ui.pendingMp3File);
+        audioBlobKey = newKey;
+        audioFileName = ui.pendingMp3File.name;
+        audioFileSize = ui.pendingMp3File.size;
+      } finally {
+        saveBtn.textContent = prevText;
+        saveBtn.disabled = false;
       }
-      audioBlobKey = newKey;
-      audioFileName = ui.pendingMp3File.name;
-      audioFileSize = ui.pendingMp3File.size;
-    } catch {
-      toast('MP3 dosyası tarayıcıya kaydedilemedi (alan yetersiz olabilir).');
+    } else {
+      const newKey = uid('mp3');
+      try {
+        await saveAudioBlob(newKey, ui.pendingMp3File);
+        if (audioBlobKey) {
+          await deleteAudioBlob(audioBlobKey);
+        }
+        audioBlobKey = newKey;
+        audioFileName = ui.pendingMp3File.name;
+        audioFileSize = ui.pendingMp3File.size;
+      } catch {
+        toast('MP3 dosyası tarayıcıya kaydedilemedi (alan yetersiz olabilir).');
+      }
     }
   }
 
@@ -862,10 +939,11 @@ async function handleSaveSong(e) {
     youtubeId: ytId || null,
     bpm: $('#songBpmInput').value ? Number($('#songBpmInput').value) : null,
     key: $('#songKeyInput').value.trim(),
-    audioUrl,
+    audioUrl: finalAudioUrl,
+    driveFileId,
     audioBlobKey,
-    audioFileName: audioBlobKey ? audioFileName : audioUrl ? audioUrl.split('/').pop() : null,
-    audioFileSize: audioBlobKey ? audioFileSize : null,
+    audioFileName: audioBlobKey || driveFileId ? audioFileName : finalAudioUrl ? finalAudioUrl.split('/').pop() : null,
+    audioFileSize: audioBlobKey || driveFileId ? audioFileSize : null,
     notes: $('#songNotesInput').value.trim(),
     groupReady: Boolean(existing?.groupReady),
     createdAt: existing?.createdAt || new Date().toISOString(),
@@ -893,6 +971,18 @@ async function deleteSongById(id, closeModalId = null) {
   const song = state.songs.find((s) => s.id === id);
   if (!song) return;
   if (!confirm(`"${song.title}" şarkısını silmek istediğinize emin misiniz?`)) return;
+
+  if (song.driveFileId && getDriveApiUrl()) {
+    try {
+      const passHash = getStoredSessionHash() || getAdminHash(state);
+      const res = await driveApiPost({ action: 'deleteMp3', passHash, fileId: song.driveFileId });
+      if (res && res.ok) {
+        toast('Bağlı MP3 Google Drive’dan da çöpe taşındı.');
+      }
+    } catch (err) {
+      console.warn('Drive MP3 silinemedi:', err);
+    }
+  }
 
   if (song.audioBlobKey) {
     await deleteAudioBlob(song.audioBlobKey);
@@ -1003,6 +1093,11 @@ function renderDetailGroupReady(song) {
 
 /* Share Modal */
 function openShareModal() {
+  const apiUrl = getDriveApiUrl();
+  const input = $('#driveApiUrlInput');
+  const badge = $('#driveStatusBadge');
+  if (input) input.value = apiUrl;
+  if (badge) badge.textContent = apiUrl ? 'DRİVE BAĞLI' : 'YEREL';
   openModal('shareModal');
 }
 
@@ -1042,10 +1137,38 @@ function bindEvents() {
       return;
     }
     ui.isAdmin = true;
-    setAdminActive(true, $('#adminRememberCheckbox').checked);
+    setAdminActive(true, $('#adminRememberCheckbox').checked, hash);
     closeModal('adminLoginModal');
     renderAll();
     toast('Yönetici girişi yapıldı.');
+  });
+
+  $('#driveConfigForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const url = $('#driveApiUrlInput').value.trim();
+    if (!url) {
+      setDriveApiUrl('');
+      $('#driveStatusBadge').textContent = 'YEREL';
+      toast('Google Drive bağlantısı kaldırıldı.');
+      return;
+    }
+    setDriveApiUrl(url);
+    $('#driveStatusBadge').textContent = 'KONTROL...';
+    try {
+      const ping = await driveApiGet('ping');
+      if (!ping || !ping.ok) throw new Error('ping failed');
+      $('#driveStatusBadge').textContent = 'DRİVE BAĞLI';
+      const remote = await fetchDriveState();
+      if (remote) {
+        state = remote;
+        saveLocalState(state);
+        renderAll();
+      }
+      toast('Google Drive 404Songs klasörüne bağlandı.');
+    } catch {
+      $('#driveStatusBadge').textContent = 'HATA';
+      toast('Web App URL’sine ulaşılamadı. Erişimi "Herkes" olarak dağıttığınızdan emin olun.');
+    }
   });
 
   $('#changeAdminPassForm').addEventListener('submit', async (e) => {
@@ -1055,7 +1178,17 @@ function bindEvents() {
       toast('Şifre en az 4 karakter olmalı.');
       return;
     }
-    state.adminPassHash = await sha256Hex(next);
+    const newHash = await sha256Hex(next);
+    const oldHash = getStoredSessionHash() || getAdminHash(state);
+    state.adminPassHash = newHash;
+    setStoredSessionHash(newHash, true);
+    if (getDriveApiUrl()) {
+      try {
+        await driveApiPost({ action: 'changePassword', passHash: oldHash, newPassHash: newHash });
+      } catch (err) {
+        console.warn('Drive şifre güncellenemedi:', err);
+      }
+    }
     persist();
     $('#newAdminPassInput').value = '';
     toast('Yönetici şifresi güncellendi.');
@@ -1486,12 +1619,22 @@ async function init() {
     return;
   }
 
+  if (getDriveApiUrl()) {
+    const remote = await fetchDriveState();
+    if (remote) {
+      state = remote;
+      saveLocalState(state);
+      renderAll();
+      return;
+    }
+  }
+
   const local = loadLocalState();
   if (local) {
     state = local;
   } else {
     state = await fetchSeedData();
-    persist();
+    saveLocalState(state);
   }
 
   renderAll();
