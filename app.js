@@ -98,6 +98,41 @@ export function extractYouTubeId(url) {
   return null;
 }
 
+export function parseSongTitleAndArtist(rawTitle = '', channelAuthor = '') {
+  // 1) Strip trailing channel/pipe sections & common video noise tags
+  let cleaned = String(rawTitle)
+    .split('|')[0]
+    .replace(/\s*[\(\[]\s*(?:official\s*(?:music\s*)?video|official\s*audio|lyric(?:s)?\s*video|lyrics|audio|hd|4k|mv|hq|live(?:\s+performance)?|acoustic|akustik|remastered(?:\s+\d{4})?|resmi\s*(?:video|klip)|klip|video\s*klip|visualizer|topic|explicit)\s*[\)\]]\s*/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  // 2) Normalize dashes & split "Artist - Title"
+  let artist = '';
+  let title = cleaned;
+
+  const dashMatch = cleaned.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+  if (dashMatch) {
+    artist = dashMatch[1].trim();
+    title = dashMatch[2].trim();
+  }
+
+  // 3) Fallback to cleaned channel author if artist wasn't in the title
+  const cleanAuthor = String(channelAuthor || '')
+    .replace(/\s*-\s*Topic$/i, '')
+    .replace(/\s*(?:VEVO|Official|Music|Müzik)$/i, '')
+    .trim();
+
+  if (!artist && cleanAuthor) {
+    artist = cleanAuthor;
+  }
+
+  // 4) Trim stray trailing punctuation
+  title = title.replace(/^[-–—:\s]+|[-–—:\s]+$/g, '');
+  artist = artist.replace(/^[-–—:\s]+|[-–—:\s]+$/g, '');
+
+  return { title: title || rawTitle.trim(), artist };
+}
+
 function ytThumb(id) {
   return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : '';
 }
@@ -369,7 +404,11 @@ function renderSongCard(song) {
             ? `<div class="song-meta-row">
                 ${song.bpm ? `<span class="meta-tag">${escapeHtml(song.bpm)} BPM</span>` : ''}
                 ${song.key ? `<span class="meta-tag">${escapeHtml(song.key)}</span>` : ''}
-                ${song.youtubeId ? `<span class="meta-tag">YouTube</span>` : ''}
+                ${
+                  song.youtubeId
+                    ? `<a class="yt-link-chip" href="${escapeHtml(song.youtubeUrl || `https://www.youtube.com/watch?v=${song.youtubeId}`)}" target="_blank" rel="noopener noreferrer" data-external-link="1" title="YouTube’da aç">YouTube ↗</a>`
+                    : ''
+                }
               </div>`
             : ''
         }
@@ -565,7 +604,7 @@ function openSongModal(songId = null) {
     $('#songNotesInput').value = song.notes || '';
 
     if (song.youtubeId) {
-      showYtPreview(song.youtubeId);
+      showYtPreview(song.youtubeId, `${song.artist ? `${song.artist} — ` : ''}${song.title}`, song.youtubeUrl);
     }
 
     if (song.audioBlobKey) {
@@ -584,42 +623,56 @@ function openSongModal(songId = null) {
   setTimeout(() => $('#songYoutubeInput').focus(), 40);
 }
 
-function showYtPreview(videoId) {
+let ytFetchTimer = null;
+let lastFetchedYtId = null;
+
+function showYtPreview(videoId, titleText = '', fullUrl = '') {
+  const preview = $('#ytPreview');
   if (!videoId) {
-    $('#ytPreview').hidden = true;
+    preview.hidden = true;
     return;
   }
+  const canonicalUrl = fullUrl || `https://www.youtube.com/watch?v=${videoId}`;
+  preview.href = canonicalUrl;
   $('#ytPreviewImg').src = ytThumb(videoId);
-  $('#ytPreviewId').textContent = videoId;
-  $('#ytPreview').hidden = false;
+  $('#ytPreviewTitle').textContent = titleText || 'YouTube bağlantısını aç';
+  $('#ytPreviewId').textContent = canonicalUrl;
+  preview.hidden = false;
 }
 
-async function fetchYouTubeMetadata() {
+async function fetchYouTubeMetadata({ overwrite = true } = {}) {
   const url = $('#songYoutubeInput').value.trim();
   const id = extractYouTubeId(url);
   if (!id) {
     toast('Geçerli bir YouTube linki girin.');
     return;
   }
-  showYtPreview(id);
+  const canonicalUrl = `https://www.youtube.com/watch?v=${id}`;
+  showYtPreview(id, 'Başlık alınıyor...', canonicalUrl);
   const btn = $('#fetchYtMetaBtn');
   btn.textContent = 'Alınıyor...';
   btn.disabled = true;
 
   try {
-    const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}&format=json`;
+    const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(canonicalUrl)}&format=json`;
     const res = await fetch(oembedUrl);
     if (!res.ok) throw new Error('oembed fail');
     const data = await res.json();
-    if (data.title && !$('#songTitleInput').value.trim()) {
-      $('#songTitleInput').value = data.title;
+    const { title, artist } = parseSongTitleAndArtist(data.title || '', data.author_name || '');
+    lastFetchedYtId = id;
+
+    showYtPreview(id, data.title || title, canonicalUrl);
+
+    if (title && (overwrite || !$('#songTitleInput').value.trim())) {
+      $('#songTitleInput').value = title;
     }
-    if (data.author_name && !$('#songArtistInput').value.trim()) {
-      $('#songArtistInput').value = data.author_name.replace(/\s*-\s*Topic$/i, '');
+    if (artist && (overwrite || !$('#songArtistInput').value.trim())) {
+      $('#songArtistInput').value = artist;
     }
-    toast('YouTube bilgileri eklendi.');
+    toast(artist ? `Ayrıştırıldı: ${artist} — ${title}` : 'YouTube bilgileri eklendi.');
   } catch {
-    toast('Kapak hazır. Başlık otomatik alınamadıysa elle yazabilirsiniz.');
+    showYtPreview(id, 'YouTube videosu', canonicalUrl);
+    toast('Önizleme hazır. Başlık otomatik alınamadıysa elle yazabilirsiniz.');
   } finally {
     btn.textContent = 'Bilgi Çek';
     btn.disabled = false;
@@ -840,26 +893,6 @@ function openShareModal() {
   openModal('shareModal');
 }
 
-function buildWhatsAppSummary() {
-  const lines = ['*404Songs — Güncel Repertuvar*', ''];
-  state.categories.forEach((cat) => {
-    const songs = state.songs.filter((s) => s.categoryId === cat.id);
-    if (!songs.length) return;
-    lines.push(`• *${cat.name}* (${songs.length})`);
-    songs.forEach((s) => {
-      const tags = [];
-      if (s.key) tags.push(s.key);
-      if (s.bpm) tags.push(`${s.bpm} BPM`);
-      if (hasBackingTrack(s)) tags.push('Vokalsiz MP3');
-      const suffix = tags.length ? ` [${tags.join(' · ')}]` : '';
-      lines.push(`  - ${s.title}${suffix}`);
-      if (s.youtubeUrl) lines.push(`    ${s.youtubeUrl}`);
-    });
-    lines.push('');
-  });
-  return lines.join('\n').trim();
-}
-
 async function copyText(text, okMsg) {
   try {
     await navigator.clipboard.writeText(text);
@@ -900,10 +933,6 @@ function bindEvents() {
   });
   ['#openShareBtn', '#openShareTopBtn', '#footerShareBtn'].forEach((sel) => {
     $(sel).addEventListener('click', openShareModal);
-  });
-
-  $('#exportWhatsAppBtn').addEventListener('click', () => {
-    copyText(buildWhatsAppSummary(), 'WhatsApp repertuvar özeti kopyalandı.');
   });
 
   // Clear samples button
@@ -1021,10 +1050,27 @@ function bindEvents() {
   // Song form events
   $('#songForm').addEventListener('submit', handleSaveSong);
   $('#deleteSongBtn').addEventListener('click', handleDeleteCurrentSong);
-  $('#fetchYtMetaBtn').addEventListener('click', fetchYouTubeMetadata);
+  $('#fetchYtMetaBtn').addEventListener('click', () => fetchYouTubeMetadata({ overwrite: true }));
+  $('#songYoutubeInput').addEventListener('input', () => {
+    const id = extractYouTubeId($('#songYoutubeInput').value);
+    if (!id) {
+      $('#ytPreview').hidden = true;
+      lastFetchedYtId = null;
+      return;
+    }
+    showYtPreview(id, $('#ytPreviewTitle').textContent || 'YouTube bağlantısını aç', `https://www.youtube.com/watch?v=${id}`);
+    clearTimeout(ytFetchTimer);
+    if (id !== lastFetchedYtId) {
+      ytFetchTimer = setTimeout(() => {
+        fetchYouTubeMetadata({ overwrite: !$('#songTitleInput').value.trim() && !$('#songArtistInput').value.trim() });
+      }, 350);
+    }
+  });
   $('#songYoutubeInput').addEventListener('blur', () => {
     const id = extractYouTubeId($('#songYoutubeInput').value);
-    showYtPreview(id);
+    if (id) {
+      showYtPreview(id, $('#ytPreviewTitle').textContent || 'YouTube bağlantısını aç', `https://www.youtube.com/watch?v=${id}`);
+    }
   });
 
   // MP3 file upload & drag-drop
@@ -1190,10 +1236,6 @@ function bindEvents() {
     persist();
     renderAll();
     toast('Grup üyesi isimleri güncellendi.');
-  });
-
-  $('#copyWhatsAppBtn').addEventListener('click', () => {
-    copyText(buildWhatsAppSummary(), 'WhatsApp özeti kopyalandı.');
   });
 
   $('#copyShareLinkBtn').addEventListener('click', () => {

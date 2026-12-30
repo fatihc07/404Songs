@@ -4,7 +4,7 @@
     { "id": "bakilacak", "name": "Bakılacak", "kind": "review" },
     { "id": "calisiliyor", "name": "Çalışılıyor", "kind": "active" },
     { "id": "yarim", "name": "Yarım", "kind": "partial" },
-    { "id": "tamam", "name": "Tamamlanmış", "kind": "done" }
+    { "id": "tamam", "name": "Sahne Hazır", "kind": "done" }
   ],
   "members": ["Ben", "Öğrenci 1", "Öğrenci 2"],
   "songs": [

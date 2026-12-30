@@ -14,7 +14,7 @@ export const DEFAULT_CATEGORIES = [
   { id: 'bakilacak', name: 'Bakılacak', kind: 'review' },
   { id: 'calisiliyor', name: 'Çalışılıyor', kind: 'active' },
   { id: 'yarim', name: 'Yarım', kind: 'partial' },
-  { id: 'tamam', name: 'Tamamlanmış', kind: 'done' },
+  { id: 'tamam', name: 'Sahne Hazır', kind: 'done' },
 ];
 
 export const DEFAULT_MEMBERS = ['Ben', 'Öğrenci 1', 'Öğrenci 2'];
@@ -36,8 +36,13 @@ export function loadLocalState() {
     if (!parsed || !Array.isArray(parsed.songs) || !Array.isArray(parsed.categories)) {
       return null;
     }
+    const categories = parsed.categories.length
+      ? parsed.categories.map((c) =>
+          c.id === 'tamam' && c.name === 'Tamamlanmış' ? { ...c, name: 'Sahne Hazır', kind: 'done' } : c
+        )
+      : DEFAULT_CATEGORIES.map((c) => ({ ...c }));
     return {
-      categories: parsed.categories.length ? parsed.categories : DEFAULT_CATEGORIES.map((c) => ({ ...c })),
+      categories,
       members:
         Array.isArray(parsed.members) && parsed.members.length === 3
           ? parsed.members

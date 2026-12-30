@@ -46,7 +46,6 @@
 
       <div class="topbar-actions">
         <button type="button" class="nav-text-btn" id="openShareBtn">Senkron / Paylaş</button>
-        <button type="button" class="btn btn-ghost" id="exportWhatsAppBtn">WhatsApp Özeti</button>
         <button type="button" class="btn btn-primary" id="openAddSongBtn">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
             <path d="M12 5v14M5 12h14" />
@@ -84,7 +83,7 @@
           <div class="metric-divider" aria-hidden="true"></div>
           <div class="metric-item">
             <span class="metric-value mono metric-mint" id="metricDone">0</span>
-            <span class="metric-label">Tamamlanan</span>
+            <span class="metric-label">Sahne Hazır</span>
           </div>
           <div class="metric-divider" aria-hidden="true"></div>
           <div class="metric-item">
@@ -253,7 +252,7 @@
               </svg>
             </div>
             <h3 class="feature-title">Net Süreç Takibi</h3>
-            <p class="feature-body">Yeniler, Bakılacak, Çalışılıyor, Yarım, Tamamlanmış — kendi kategorilerini ekle ve 3 kişilik hazırlık tikleriyle takip et.</p>
+            <p class="feature-body">Yeniler, Bakılacak, Çalışılıyor, Yarım, Sahne Hazır — kendi kategorilerini ekle ve 3 kişilik hazırlık tikleriyle takip et.</p>
           </article>
         </div>
       </div>
@@ -346,13 +345,14 @@
             <input type="url" id="songYoutubeInput" class="field-input" placeholder="https://www.youtube.com/watch?v=... veya youtu.be/..." />
             <button type="button" class="btn btn-dark" id="fetchYtMetaBtn">Bilgi Çek</button>
           </div>
-          <div class="yt-preview" id="ytPreview" hidden>
+          <a class="yt-preview" id="ytPreview" href="#" target="_blank" rel="noopener noreferrer" hidden>
             <img id="ytPreviewImg" src="" alt="YouTube önizleme" />
             <div class="yt-preview-meta">
-              <span class="yt-preview-badge mono">YOUTUBE</span>
+              <span class="yt-preview-badge mono">YOUTUBE · TIKLA AÇ ↗</span>
+              <span class="yt-preview-title" id="ytPreviewTitle">Video bağlantısı</span>
               <span class="yt-preview-id mono" id="ytPreviewId"></span>
             </div>
-          </div>
+          </a>
         </div>
 
         <div class="field-grid-2">
@@ -574,13 +574,12 @@
           </div>
         </div>
 
-        <!-- WhatsApp summary & Share Link -->
+        <!-- Share Link -->
         <div class="share-card">
           <h3 class="share-card-title">Öğrencilerle Hızlı Paylaş</h3>
-          <p class="share-card-desc">Güncel repertuvarı WhatsApp’a hazır özet olarak kopyalayın veya veriyi içeren paylaşım linki üretin.</p>
+          <p class="share-card-desc">Güncel repertuvar verisini içeren paylaşım linki üretip gruba gönderin.</p>
           <div class="share-card-actions">
             <button type="button" class="btn btn-primary btn-sm" id="copyShareLinkBtn">Paylaşım Linki Kopyala</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="copyWhatsAppBtn">WhatsApp Özeti Kopyala</button>
           </div>
         </div>
 

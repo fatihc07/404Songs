@@ -1555,39 +1555,81 @@ code {
   border-radius: var(--radius-badge);
 }
 
-/* YouTube preview in form */
+/* YouTube preview in form (clickable link card) */
 .yt-preview {
   margin-top: 8px;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px;
+  padding: 8px 10px;
   border-radius: var(--radius-input);
   border: 1px solid var(--border-subtle);
   background: var(--surface-canvas);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  text-decoration: none;
+}
+
+.yt-preview:hover {
+  border-color: var(--border-mint);
+  background: rgba(122, 255, 180, 0.04);
 }
 
 .yt-preview img {
-  width: 96px;
-  height: 54px;
+  width: 104px;
+  height: 58px;
   object-fit: cover;
   border-radius: 6px;
+  flex-shrink: 0;
 }
 
 .yt-preview-meta {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
 }
 
 .yt-preview-badge {
   font-size: 10px;
   color: var(--color-electric-mint);
+  letter-spacing: 0.04em;
+}
+
+.yt-preview-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-paper-white);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .yt-preview-id {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--color-smoke);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.yt-link-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-mint-whisper);
+  background: rgba(122, 255, 180, 0.08);
+  border: 1px solid rgba(122, 255, 180, 0.25);
+  padding: 2px 7px;
+  border-radius: var(--radius-chip);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.yt-link-chip:hover {
+  border-color: var(--color-electric-mint);
+  background: rgba(122, 255, 180, 0.16);
 }
 
 /* Dropzone */
