@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>404Songs — Repertuvar &amp; Prova Takibi</title>
+  <meta name="description" content="Grup repertuvarı, YouTube referansları, vokalsiz prova MP3 dosyaları ve süreç takip paneli." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000a06'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%237affb4'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23e3ffef' stroke-opacity='0.28' stroke-width='1.5'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Announcement strip -->
+  <div class="announcement-bar">
+    <div class="announcement-inner">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span>Prova Masası aktif</span>
+      <span class="announcement-sep" aria-hidden="true">·</span>
+      <span class="announcement-meta mono" id="announcementStats">0 şarkı · 0 vokalsiz MP3</span>
+      <button class="announcement-link" id="openShareTopBtn" type="button">
+        Gruba paylaş
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h14M13 6l6 6-6 6" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Top Navigation Bar (80px, flat, Deep Forest) -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#top" class="brand" aria-label="404Songs Ana Sayfa">
+        <span class="brand-mark" aria-hidden="true">
+          <span class="brand-mark-dot"></span>
+        </span>
+        <span class="brand-name">404Songs</span>
+      </a>
+
+      <nav class="topbar-nav" aria-label="Ana menü">
+        <button type="button" class="nav-link active" data-nav="board">Repertuvar</button>
+        <button type="button" class="nav-link" data-nav="backing">Vokalsiz MP3</button>
+        <button type="button" class="nav-link" id="openCategoriesNavBtn">Kategoriler</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button type="button" class="nav-text-btn" id="openShareBtn">Senkron / Paylaş</button>
+        <button type="button" class="btn btn-ghost" id="exportWhatsAppBtn">WhatsApp Özeti</button>
+        <button type="button" class="btn btn-primary" id="openAddSongBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Şarkı Ekle
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-inner">
+        <h1 class="hero-title">Repertuvar kontrol odası.</h1>
+        <p class="hero-subtitle">
+          YouTube referanslarını, vokalsiz prova MP3’lerini ve hangi şarkının tamamlandığını tek bir sakin panelde takip edin. WhatsApp karmaşası bitti.
+        </p>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-primary" id="heroAddSongBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Yeni Şarkı Ekle
+          </button>
+          <button type="button" class="btn btn-ghost" id="heroManageCatsBtn">Kategori Düzenle</button>
+        </div>
+
+        <!-- Compact summary metrics -->
+        <div class="hero-metrics" aria-label="Özet istatistikler">
+          <div class="metric-item">
+            <span class="metric-value mono" id="metricTotal">0</span>
+            <span class="metric-label">Toplam Şarkı</span>
+          </div>
+          <div class="metric-divider" aria-hidden="true"></div>
+          <div class="metric-item">
+            <span class="metric-value mono metric-mint" id="metricDone">0</span>
+            <span class="metric-label">Tamamlanan</span>
+          </div>
+          <div class="metric-divider" aria-hidden="true"></div>
+          <div class="metric-item">
+            <span class="metric-value mono" id="metricBacking">0</span>
+            <span class="metric-label">Vokalsiz MP3</span>
+          </div>
+          <div class="metric-divider" aria-hidden="true"></div>
+          <div class="metric-item">
+            <span class="metric-value mono" id="metricProgress">0%</span>
+            <span class="metric-label">Hazırlık</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bioluminescent Bloom Product Showcase / Control Room -->
+    <section class="showcase-section" id="board">
+      <div class="bloom-backdrop" aria-hidden="true"></div>
+      <div class="container">
+        <div class="control-room">
+          <!-- Left Icon Nav Rail (60px wide) -->
+          <aside class="side-rail" aria-label="Hızlı görünümler">
+            <button type="button" class="rail-btn active" data-rail="all" title="Tüm Şarkılar" aria-label="Tüm Şarkılar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+            </button>
+            <button type="button" class="rail-btn" data-rail="backing" title="Vokalsiz MP3 Olanlar" aria-label="Vokalsiz MP3 Olanlar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13" />
+                <circle cx="6" cy="18" r="3" />
+                <circle cx="18" cy="16" r="3" />
+              </svg>
+            </button>
+            <button type="button" class="rail-btn" data-rail="youtube" title="YouTube Bağlantılılar" aria-label="YouTube Bağlantılılar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="5" width="20" height="14" rx="4" />
+                <polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none" />
+              </svg>
+            </button>
+            <button type="button" class="rail-btn" data-rail="list" title="Liste Görünümü" aria-label="Liste Görünümü">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="8" y1="6" x2="21" y2="6" />
+                <line x1="8" y1="12" x2="21" y2="12" />
+                <line x1="8" y1="18" x2="21" y2="18" />
+                <circle cx="4" cy="6" r="1" fill="currentColor" />
+                <circle cx="4" cy="12" r="1" fill="currentColor" />
+                <circle cx="4" cy="18" r="1" fill="currentColor" />
+              </svg>
+            </button>
+            <div class="rail-spacer"></div>
+            <button type="button" class="rail-btn" id="railAddCatBtn" title="Kategori Ekle / Düzenle" aria-label="Kategori Ekle / Düzenle">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                <line x1="12" y1="11" x2="12" y2="17" />
+                <line x1="9" y1="14" x2="15" y2="14" />
+              </svg>
+            </button>
+          </aside>
+
+          <!-- Main Control Room Panel -->
+          <div class="room-main">
+            <!-- Toolbar: search + quick YouTube paste + sort + view switcher -->
+            <div class="room-toolbar">
+              <div class="search-box">
+                <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
+                <input type="search" id="searchInput" class="search-input" placeholder="Şarkı, sanatçı veya not ara... (/)" autocomplete="off" />
+              </div>
+
+              <div class="toolbar-controls">
+                <select id="sortSelect" class="control-select" aria-label="Sıralama">
+                  <option value="newest">En yeni</option>
+                  <option value="title">Alfabetik (A–Z)</option>
+                  <option value="category">Kategoriye göre</option>
+                  <option value="bpm">BPM (Yavaş → Hızlı)</option>
+                </select>
+
+                <div class="tab-pill-group" role="group" aria-label="Görünüm tipi">
+                  <button type="button" class="tab-pill active" id="viewGridBtn" data-view="grid">Kart</button>
+                  <button type="button" class="tab-pill" id="viewListBtn" data-view="list">Liste</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Category Filter Bar (DESIGN.md segmented chips with Onsite SemiMono/JetBrains Mono counts) -->
+            <div class="filter-row">
+              <div class="filter-bar" id="categoryFilterBar" role="tablist" aria-label="Kategori filtreleri">
+                <!-- Populated dynamically -->
+              </div>
+              <button type="button" class="chip-add-btn" id="inlineAddCatBtn" title="Yeni kategori ekle">
+                + Kategori
+              </button>
+            </div>
+
+            <!-- Active Backing Track Quick Filter Pill (shown when filtered by backing/youtube rail) -->
+            <div class="active-mode-banner" id="activeModeBanner" hidden>
+              <span class="active-mode-text" id="activeModeText"></span>
+              <button type="button" class="link-reset" id="resetModeFilterBtn">Tümünü göster</button>
+            </div>
+
+            <!-- Songs Grid / List -->
+            <div id="songsContainer" class="songs-grid" aria-live="polite">
+              <!-- Populated dynamically -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="empty-state" hidden>
+              <div class="empty-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18V5l12-2v13" />
+                  <circle cx="6" cy="18" r="3" />
+                  <circle cx="18" cy="16" r="3" />
+                </svg>
+              </div>
+              <h3 class="empty-title" id="emptyTitle">Bu kategoride şarkı yok</h3>
+              <p class="empty-desc" id="emptyDesc">Yeni bir YouTube linki veya vokalsiz prova MP3’ü ekleyerek başlayın.</p>
+              <button type="button" class="btn btn-primary" id="emptyAddBtn">+ Şarkı Ekle</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How-to / 3-column feature strip matching DESIGN.md Feature Card -->
+    <section class="features-section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Provada düzen, sade akış.</h2>
+          <p class="section-subtitle">Öğrencilerinle aynı sayfada kalman için ihtiyacın olan üç temel araç.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7affb4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="5" width="20" height="14" rx="4" />
+                <polygon points="10,9 16,12 10,15" fill="#7affb4" stroke="none" />
+              </svg>
+            </div>
+            <h3 class="feature-title">YouTube Referansları</h3>
+            <p class="feature-body">Linki yapıştırınca kapak görseli ve şarkı adı otomatik gelir. Kart içinden çıkmadan provada açıp dinleyebilirsiniz.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7affb4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13" />
+                <circle cx="6" cy="18" r="3" />
+                <circle cx="18" cy="16" r="3" />
+              </svg>
+            </div>
+            <h3 class="feature-title">Vokalsiz MP3 Oynatıcı</h3>
+            <p class="feature-body">Vokallerden ayrılmış MP3 dosyasını sürükleyip ekleyin veya Drive/doğrudan link verin. Hız ayarı ve döngü ile çalışın.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7affb4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 17l6-6 4 4 6-8" />
+                <circle cx="20" cy="7" r="1.5" fill="#7affb4" />
+              </svg>
+            </div>
+            <h3 class="feature-title">Net Süreç Takibi</h3>
+            <p class="feature-body">Yeniler, Bakılacak, Çalışılıyor, Yarım, Tamamlanmış — kendi kategorilerini ekle ve 3 kişilik hazırlık tikleriyle takip et.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-mark brand-mark-sm" aria-hidden="true"><span class="brand-mark-dot"></span></span>
+        <span>404Songs</span>
+      </div>
+      <p class="footer-note">
+        Değişiklikler tarayıcınızda otomatik saklanır. MP3 dosyaları yerel olarak IndexedDB’de tutulur veya bağlantı/repo üzerinden paylaşılır.
+      </p>
+      <div class="footer-actions">
+        <button type="button" class="nav-text-btn" id="footerShareBtn">Dışa / İçe Aktar</button>
+        <button type="button" class="nav-text-btn" id="footerClearSamplesBtn">Örnekleri Temizle</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Sticky Bottom Mini Audio Player (only visible while a track is loaded) -->
+  <div class="mini-player" id="miniPlayer" hidden>
+    <div class="container mini-player-inner">
+      <div class="mini-track">
+        <button type="button" class="mini-play-btn" id="miniPlayBtn" aria-label="Oynat / Duraklat">
+          <svg id="miniPlayIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="7,5 19,12 7,19" />
+          </svg>
+        </button>
+        <div class="mini-info">
+          <div class="mini-title" id="miniTitle">—</div>
+          <div class="mini-sub" id="miniSub">Vokalsiz MP3</div>
+        </div>
+      </div>
+
+      <div class="mini-progress-wrap">
+        <span class="mono mini-time" id="miniCurrent">0:00</span>
+        <input type="range" class="audio-slider" id="miniSeek" min="0" max="100" value="0" step="0.1" aria-label="Şarkı konumu" />
+        <span class="mono mini-time" id="miniDuration">0:00</span>
+      </div>
+
+      <div class="mini-controls">
+        <select id="miniSpeed" class="mini-speed-select mono" aria-label="Oynatma hızı">
+          <option value="0.75">0.75x</option>
+          <option value="0.85">0.85x</option>
+          <option value="1" selected>1.0x</option>
+          <option value="1.15">1.15x</option>
+        </select>
+        <button type="button" class="mini-icon-btn" id="miniLoopBtn" title="Döngü" aria-label="Döngü">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 1l4 4-4 4" />
+            <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+            <path d="M7 23l-4-4 4-4" />
+            <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+          </svg>
+        </button>
+        <button type="button" class="mini-icon-btn" id="miniCloseBtn" title="Kapat" aria-label="Oynatıcıyı kapat">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Song -->
+  <div class="modal-backdrop" id="songModal" hidden role="dialog" aria-modal="true" aria-labelledby="songModalTitle">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="songModalTitle">Yeni Şarkı Ekle</h2>
+          <p class="modal-sub">YouTube linki yapıştırın, vokalsiz MP3 ekleyin ve kategori seçin.</p>
+        </div>
+        <button type="button" class="modal-close" data-close="songModal" aria-label="Kapat">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="songForm" class="modal-body">
+        <input type="hidden" id="songIdInput" />
+
+        <!-- YouTube URL with auto-fetch -->
+        <div class="field">
+          <label for="songYoutubeInput" class="field-label">YouTube Linki</label>
+          <div class="input-with-action">
+            <input type="url" id="songYoutubeInput" class="field-input" placeholder="https://www.youtube.com/watch?v=... veya youtu.be/..." />
+            <button type="button" class="btn btn-dark" id="fetchYtMetaBtn">Bilgi Çek</button>
+          </div>
+          <div class="yt-preview" id="ytPreview" hidden>
+            <img id="ytPreviewImg" src="" alt="YouTube önizleme" />
+            <div class="yt-preview-meta">
+              <span class="yt-preview-badge mono">YOUTUBE</span>
+              <span class="yt-preview-id mono" id="ytPreviewId"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-grid-2">
+          <div class="field">
+            <label for="songTitleInput" class="field-label">Şarkı Adı <span class="req">*</span></label>
+            <input type="text" id="songTitleInput" class="field-input" placeholder="Örn: Duman - Senden Daha Güzel" required />
+          </div>
+          <div class="field">
+            <label for="songArtistInput" class="field-label">Sanatçı / Grup</label>
+            <input type="text" id="songArtistInput" class="field-input" placeholder="Örn: Duman" />
+          </div>
+        </div>
+
+        <div class="field-grid-3">
+          <div class="field">
+            <label for="songCategoryInput" class="field-label">Kategori</label>
+            <select id="songCategoryInput" class="field-input"></select>
+          </div>
+          <div class="field">
+            <label for="songBpmInput" class="field-label">BPM</label>
+            <input type="number" id="songBpmInput" class="field-input mono" placeholder="120" min="30" max="300" />
+          </div>
+          <div class="field">
+            <label for="songKeyInput" class="field-label">Ton (Key)</label>
+            <input type="text" id="songKeyInput" class="field-input mono" placeholder="Am, Em, G..." />
+          </div>
+        </div>
+
+        <!-- Backing Track (Vocal-removed MP3) -->
+        <div class="field-section">
+          <div class="field-section-head">
+            <span class="field-label">Vokalsiz MP3 (Enstrümantal / Backing Track)</span>
+            <span class="badge-mono mono">OPSİYONEL</span>
+          </div>
+
+          <label class="dropzone" id="mp3Dropzone" for="songMp3FileInput">
+            <input type="file" id="songMp3FileInput" accept="audio/mpeg,audio/mp3,audio/wav,audio/x-m4a,audio/mp4,audio/*" hidden />
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+            </div>
+            <div class="dropzone-text">
+              <strong id="dropzoneTitle">MP3 dosyası seçin veya sürükleyip bırakın</strong>
+              <span id="dropzoneSub">Tarayıcı içinde IndexedDB’ye kaydedilir (provada çevrimdışı da çalar)</span>
+            </div>
+          </label>
+
+          <div class="mp3-attached" id="mp3AttachedRow" hidden>
+            <span class="live-dot" aria-hidden="true"></span>
+            <span class="mp3-attached-name" id="mp3AttachedName"></span>
+            <span class="mono mp3-attached-size" id="mp3AttachedSize"></span>
+            <button type="button" class="link-reset" id="removeAttachedMp3Btn">Kaldır</button>
+          </div>
+
+          <div class="field field-compact">
+            <label for="songAudioUrlInput" class="field-helper-label">veya doğrudan MP3 / Google Drive / repo içi link (<code>./audio/sarki.mp3</code>)</label>
+            <input type="text" id="songAudioUrlInput" class="field-input" placeholder="https://.../vokalsiz.mp3 veya ./audio/sarki.mp3" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="songNotesInput" class="field-label">Prova Notları</label>
+          <textarea id="songNotesInput" class="field-input field-textarea" rows="3" placeholder="Örn: Giriş 4 ölçü davul, nakaratta yarım ton aşağı, 2. köprüde solo uzayacak..."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger-ghost" id="deleteSongBtn" hidden>Şarkıyı Sil</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" data-close="songModal">Vazgeç</button>
+            <button type="submit" class="btn btn-primary" id="saveSongBtn">Kaydet</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Song Detail / Rehearsal View (Prova Modu) -->
+  <div class="modal-backdrop" id="detailModal" hidden role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal modal-xl">
+      <div class="modal-header">
+        <div class="detail-header-meta">
+          <span class="status-badge" id="detailCategoryBadge"></span>
+          <h2 class="modal-title" id="detailTitle">—</h2>
+          <p class="modal-sub" id="detailArtist">—</p>
+        </div>
+        <button type="button" class="modal-close" data-close="detailModal" aria-label="Kapat">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body detail-body">
+        <div class="detail-grid">
+          <!-- Left: Media (YouTube embed + Vocal-removed MP3 player) -->
+          <div class="detail-media-col">
+            <div class="yt-frame-wrap" id="detailYtWrap" hidden>
+              <iframe id="detailYtIframe" title="YouTube oynatıcı" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>
+            </div>
+            <div class="yt-empty-box" id="detailYtEmpty" hidden>
+              <span>Bu şarkıya henüz YouTube bağlantısı eklenmemiş.</span>
+            </div>
+
+            <!-- Vocal-removed MP3 Card -->
+            <div class="audio-panel" id="detailAudioPanel">
+              <div class="audio-panel-head">
+                <div>
+                  <div class="audio-panel-label">Vokalsiz MP3 (Backing Track)</div>
+                  <div class="audio-panel-sub" id="detailAudioName">Dosya eklenmedi</div>
+                </div>
+                <div class="audio-panel-actions" id="detailAudioActions" hidden>
+                  <a class="btn btn-dark btn-sm" id="detailAudioDownload" download>İndir</a>
+                  <button type="button" class="btn btn-primary btn-sm" id="detailAudioPlayBtn">Çal</button>
+                </div>
+              </div>
+              <div class="audio-inline-controls" id="detailAudioControls" hidden>
+                <span class="mono audio-time" id="detailAudioCurrent">0:00</span>
+                <input type="range" class="audio-slider" id="detailAudioSeek" min="0" max="100" value="0" step="0.1" aria-label="Vokalsiz MP3 konumu" />
+                <span class="mono audio-time" id="detailAudioDuration">0:00</span>
+              </div>
+              <div class="audio-panel-empty" id="detailAudioEmpty" hidden>
+                <span>Henüz vokalsiz MP3 eklenmemiş.</span>
+                <button type="button" class="btn btn-ghost btn-sm" id="detailAddMp3Btn">MP3 Ekle</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Status, Tech specs, Readiness, Notes -->
+          <div class="detail-info-col">
+            <div class="info-block">
+              <div class="info-label">Kategori Durumu</div>
+              <select id="detailCategorySelect" class="field-input"></select>
+            </div>
+
+            <div class="specs-row">
+              <div class="spec-box">
+                <span class="spec-label">BPM</span>
+                <span class="spec-value mono" id="detailBpm">—</span>
+              </div>
+              <div class="spec-box">
+                <span class="spec-label">TON</span>
+                <span class="spec-value mono" id="detailKey">—</span>
+              </div>
+            </div>
+
+            <div class="info-block">
+              <div class="info-label">Kimler Çalıştı?</div>
+              <div class="member-checks" id="detailMemberChecks"></div>
+            </div>
+
+            <div class="info-block">
+              <div class="info-label">Prova Notları</div>
+              <textarea id="detailNotesInput" class="field-input field-textarea" rows="5" placeholder="Not eklemek için yazın, otomatik kaydedilir..."></textarea>
+            </div>
+
+            <div class="detail-footer-actions">
+              <a id="detailOpenYtLink" class="btn btn-ghost btn-sm" target="_blank" rel="noopener noreferrer" hidden>YouTube’da Aç</a>
+              <button type="button" class="btn btn-dark btn-sm" id="detailEditBtn">Düzenle</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Category Manager -->
+  <div class="modal-backdrop" id="categoryModal" hidden role="dialog" aria-modal="true" aria-labelledby="catModalTitle">
+    <div class="modal modal-md">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="catModalTitle">Kategorileri Yönet</h2>
+          <p class="modal-sub">Repertuvar aşamalarını ekleyin, yeniden adlandırın veya kaldırın.</p>
+        </div>
+        <button type="button" class="modal-close" data-close="categoryModal" aria-label="Kapat">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="addCategoryForm" class="input-with-action cat-add-row">
+          <input type="text" id="newCategoryInput" class="field-input" placeholder="Yeni kategori adı (örn: Sahne Hazır, Akustik)" maxlength="32" required />
+          <button type="submit" class="btn btn-primary">Ekle</button>
+        </form>
+        <ul class="cat-list" id="categoryManageList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Share / Sync / Members -->
+  <div class="modal-backdrop" id="shareModal" hidden role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="shareModalTitle">Paylaşım &amp; Grup Ayarları</h2>
+          <p class="modal-sub">GitHub Pages statik çalıştığı için listeyi öğrencilerle tek tıkla paylaşabilir veya yedekleyebilirsiniz.</p>
+        </div>
+        <button type="button" class="modal-close" data-close="shareModal" aria-label="Kapat">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body share-body">
+        <!-- Group member names -->
+        <div class="share-card">
+          <h3 class="share-card-title">Grup Üyeleri (3 Kişi)</h3>
+          <p class="share-card-desc">Her şarkıda kimin çalıştığını işaretlemek için görünen isimler.</p>
+          <div class="field-grid-3" id="memberNamesForm">
+            <input type="text" class="field-input" id="memberName0" placeholder="Ben" maxlength="20" />
+            <input type="text" class="field-input" id="memberName1" placeholder="Öğrenci 1" maxlength="20" />
+            <input type="text" class="field-input" id="memberName2" placeholder="Öğrenci 2" maxlength="20" />
+          </div>
+          <div class="share-card-actions">
+            <button type="button" class="btn btn-dark btn-sm" id="saveMembersBtn">İsimleri Kaydet</button>
+          </div>
+        </div>
+
+        <!-- WhatsApp summary & Share Link -->
+        <div class="share-card">
+          <h3 class="share-card-title">Öğrencilerle Hızlı Paylaş</h3>
+          <p class="share-card-desc">Güncel repertuvarı WhatsApp’a hazır özet olarak kopyalayın veya veriyi içeren paylaşım linki üretin.</p>
+          <div class="share-card-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="copyShareLinkBtn">Paylaşım Linki Kopyala</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="copyWhatsAppBtn">WhatsApp Özeti Kopyala</button>
+          </div>
+        </div>
+
+        <!-- JSON Backup / Repo sync -->
+        <div class="share-card">
+          <h3 class="share-card-title">JSON Yedek / GitHub Senkron</h3>
+          <p class="share-card-desc">
+            İndirdiğiniz <code>songs.json</code> dosyasını repodaki <code>data/songs.json</code> içine koyarsanız siteyi açan herkes güncel listeyi doğrudan görür.
+          </p>
+          <div class="share-card-actions">
+            <button type="button" class="btn btn-dark btn-sm" id="exportJsonBtn">songs.json İndir</button>
+            <label class="btn btn-ghost btn-sm" for="importJsonInput">JSON İçe Aktar</label>
+            <input type="file" id="importJsonInput" accept="application/json,.json" hidden />
+          </div>
+        </div>
+
+        <div class="share-info-note">
+          <strong>Vokalsiz MP3 notu:</strong> Sürükleyip yüklediğiniz MP3 dosyaları bu cihazın tarayıcısında (IndexedDB) saklanır. Öğrencilerin de doğrudan dinleyebilmesi için MP3’ü Google Drive/Dropbox linki olarak ekleyebilir veya GitHub reposundaki <code>audio/</code> klasörüne atıp <code>./audio/dosya.mp3</code> yazabilirsiniz.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Single shared audio element -->
+  <audio id="globalAudio" preload="metadata"></audio>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

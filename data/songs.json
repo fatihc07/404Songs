@@ -1,0 +1,64 @@
+{
+  "categories": [
+    { "id": "yeniler", "name": "Yeniler", "kind": "new" },
+    { "id": "bakilacak", "name": "Bakılacak", "kind": "review" },
+    { "id": "calisiliyor", "name": "Çalışılıyor", "kind": "active" },
+    { "id": "yarim", "name": "Yarım", "kind": "partial" },
+    { "id": "tamam", "name": "Tamamlanmış", "kind": "done" }
+  ],
+  "members": ["Ben", "Öğrenci 1", "Öğrenci 2"],
+  "songs": [
+    {
+      "id": "sample_1",
+      "title": "Senden Daha Güzel",
+      "artist": "Duman",
+      "categoryId": "tamam",
+      "youtubeUrl": "",
+      "youtubeId": null,
+      "bpm": 122,
+      "key": "Em",
+      "audioUrl": "",
+      "audioBlobKey": null,
+      "audioFileName": null,
+      "audioFileSize": null,
+      "notes": "Örnek şarkı — Giriş 4 ölçü davul ile başlıyoruz. Nakarat geçişini sıkı tutalım.",
+      "memberChecks": [true, true, true],
+      "createdAt": "2026-12-20T10:00:00.000Z"
+    },
+    {
+      "id": "sample_2",
+      "title": "Do I Wanna Know?",
+      "artist": "Arctic Monkeys",
+      "categoryId": "calisiliyor",
+      "youtubeUrl": "https://www.youtube.com/watch?v=bpOSxM0rNPM",
+      "youtubeId": "bpOSxM0rNPM",
+      "bpm": 85,
+      "key": "Gm",
+      "audioUrl": "",
+      "audioBlobKey": null,
+      "audioFileName": null,
+      "audioFileSize": null,
+      "notes": "Örnek şarkı — Ana riff senkronuna dikkat. Vokalsiz MP3 eklendiğinde hızı 0.85x yapıp çalışabiliriz.",
+      "memberChecks": [true, true, false],
+      "createdAt": "2026-12-24T12:00:00.000Z"
+    },
+    {
+      "id": "sample_3",
+      "title": "Yalnızlık Senfonisi",
+      "artist": "Teoman",
+      "categoryId": "bakilacak",
+      "youtubeUrl": "",
+      "youtubeId": null,
+      "bpm": 96,
+      "key": "Am",
+      "audioUrl": "",
+      "audioBlobKey": null,
+      "audioFileName": null,
+      "audioFileSize": null,
+      "notes": "Örnek şarkı — Bir sonraki provada bakılacak. Düzenle butonundan kendi YouTube linkinizi veya vokalsiz MP3’ünüzü ekleyebilirsiniz.",
+      "memberChecks": [false, false, false],
+      "createdAt": "2026-12-28T15:00:00.000Z"
+    }
+  ],
+  "updatedAt": "2026-12-30T06:00:00.000Z"
+}
