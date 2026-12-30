@@ -73,7 +73,7 @@ body {
   letter-spacing: -0.16px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  padding-bottom: 84px;
+  padding-bottom: 16px;
 }
 
 button,
@@ -265,7 +265,7 @@ code {
 }
 
 .app-main {
-  min-height: calc(100vh - 124px);
+  min-height: calc(100dvh - 64px);
 }
 
 .topbar-inner {
@@ -539,7 +539,7 @@ code {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
   overflow: hidden;
-  min-height: calc(100dvh - 132px);
+  min-height: calc(100dvh - 96px);
 }
 
 /* Side Icon Nav Rail */
