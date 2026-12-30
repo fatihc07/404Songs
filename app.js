@@ -13,7 +13,7 @@ import {
   saveLocalState,
   setAdminActive,
   sha256Hex,
-} from './storage.js?v=1.0.5';
+} from './storage.js?v=1.0.6';
 
 /* =========================================================
    State
@@ -520,6 +520,13 @@ function renderSongCard(song) {
                     <path d="M12 20h9" />
                     <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
                   </svg>
+                </button>
+                <button type="button" class="icon-btn icon-btn-danger" data-delete-id="${escapeHtml(song.id)}" title="Şarkıyı sil" aria-label="Şarkıyı sil">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18" />
+                    <path d="M8 6V4h8v2" />
+                    <path d="M6 6l1 14h10l1-14" />
+                  </svg>
                 </button>`
               : ''
           }
@@ -579,6 +586,9 @@ function renderSongListRow(song, index) {
           ui.isAdmin
             ? `<button type="button" class="icon-btn" data-edit-id="${escapeHtml(song.id)}" title="Düzenle" aria-label="Düzenle">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              </button>
+              <button type="button" class="icon-btn icon-btn-danger" data-delete-id="${escapeHtml(song.id)}" title="Şarkıyı sil" aria-label="Şarkıyı sil">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>
               </button>`
             : ''
         }
@@ -875,9 +885,11 @@ async function handleSaveSong(e) {
   renderAll();
 }
 
-async function handleDeleteCurrentSong() {
-  const id = $('#songIdInput').value;
-  if (!id) return;
+async function deleteSongById(id, closeModalId = null) {
+  if (!ui.isAdmin) {
+    toast('Şarkı silmek için yönetici girişi gerekir.');
+    return;
+  }
   const song = state.songs.find((s) => s.id === id);
   if (!song) return;
   if (!confirm(`"${song.title}" şarkısını silmek istediğinize emin misiniz?`)) return;
@@ -894,9 +906,14 @@ async function handleDeleteCurrentSong() {
 
   state.songs = state.songs.filter((s) => s.id !== id);
   persist();
-  closeModal('songModal');
+  if (closeModalId) closeModal(closeModalId);
   renderAll();
   toast('Şarkı silindi.');
+}
+
+async function handleDeleteCurrentSong() {
+  const id = $('#songIdInput').value;
+  if (id) await deleteSongById(id, 'songModal');
 }
 
 /* Detail / Rehearsal Modal */
@@ -1135,6 +1152,12 @@ function bindEvents() {
       togglePlaySong(playBtn.dataset.playId);
       return;
     }
+    const deleteBtn = e.target.closest('[data-delete-id]');
+    if (deleteBtn) {
+      e.stopPropagation();
+      deleteSongById(deleteBtn.dataset.deleteId);
+      return;
+    }
     const editBtn = e.target.closest('[data-edit-id]');
     if (editBtn) {
       e.stopPropagation();
@@ -1295,6 +1318,10 @@ function bindEvents() {
     const id = ui.activeDetailSongId;
     closeModal('detailModal');
     if (id) openSongModal(id);
+  });
+
+  $('#detailDeleteBtn').addEventListener('click', () => {
+    if (ui.activeDetailSongId) deleteSongById(ui.activeDetailSongId, 'detailModal');
   });
 
   $('#detailEditBtn').addEventListener('click', () => {

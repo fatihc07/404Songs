@@ -1052,6 +1052,12 @@ code {
   color: var(--color-deep-forest);
 }
 
+.icon-btn-danger:hover {
+  border-color: rgba(255, 140, 140, 0.45);
+  background: rgba(255, 120, 120, 0.12);
+  color: #ffb4b4;
+}
+
 /* =========================================================
    List View (Rehearsal Setlist Table)
    ========================================================= */
