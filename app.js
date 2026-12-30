@@ -354,7 +354,6 @@ function renderMetrics() {
   $('#metricDone').textContent = done;
   $('#metricBacking').textContent = backing;
   $('#metricProgress').textContent = `${pct}%`;
-  $('#announcementStats').textContent = `${total} şarkı · ${backing} vokalsiz MP3`;
 }
 
 function renderCategoryFilters() {
@@ -938,35 +937,11 @@ async function copyText(text, okMsg) {
    Event Bindings
    ========================================================= */
 function bindEvents() {
-  // Top nav
-  $$('.topbar-nav [data-nav]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      $$('.topbar-nav [data-nav]').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      const nav = btn.dataset.nav;
-      if (nav === 'backing') {
-        ui.railMode = 'backing';
-        syncRailButtons('backing');
-      } else {
-        ui.railMode = 'all';
-        syncRailButtons('all');
-      }
-      renderAll();
-      $('#board').scrollIntoView({ behavior: 'smooth' });
-    });
-  });
-
   // Open modals
-  ['#openAddSongBtn', '#heroAddSongBtn', '#emptyAddBtn'].forEach((sel) => {
+  ['#openAddSongBtn', '#emptyAddBtn'].forEach((sel) => {
     $(sel).addEventListener('click', () => openSongModal(null));
   });
-  $('#heroBackingBtn').addEventListener('click', () => {
-    ui.railMode = 'backing';
-    syncRailButtons('backing');
-    renderAll();
-    $('#board').scrollIntoView({ behavior: 'smooth' });
-  });
-  ['#openShareBtn', '#openShareTopBtn', '#footerShareBtn'].forEach((sel) => {
+  ['#openShareBtn', '#footerShareBtn'].forEach((sel) => {
     $(sel).addEventListener('click', openShareModal);
   });
 

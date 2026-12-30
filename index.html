@@ -12,40 +12,31 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Announcement strip -->
-  <div class="announcement-bar">
-    <div class="announcement-inner">
-      <span class="live-dot" aria-hidden="true"></span>
-      <span>Prova Masası aktif</span>
-      <span class="announcement-sep" aria-hidden="true">·</span>
-      <span class="announcement-meta mono" id="announcementStats">0 şarkı · 0 vokalsiz MP3</span>
-      <button class="announcement-link" id="openShareTopBtn" type="button">
-        Gruba paylaş
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M5 12h14M13 6l6 6-6 6" />
-        </svg>
-      </button>
-    </div>
-  </div>
-
-  <!-- Top Navigation Bar (80px, flat, Deep Forest) -->
+  <!-- Compact App Header (64px, direct control-room UI) -->
   <header class="topbar">
     <div class="container topbar-inner">
-      <a href="#top" class="brand" aria-label="404Songs Ana Sayfa">
-        <span class="brand-mark" aria-hidden="true">
-          <span class="brand-mark-dot"></span>
-        </span>
-        <span class="brand-name">404Songs</span>
-      </a>
+      <div class="topbar-left">
+        <a href="#board" class="brand" aria-label="404Songs">
+          <span class="brand-mark" aria-hidden="true">
+            <span class="brand-mark-dot"></span>
+          </span>
+          <span class="brand-name">404Songs</span>
+        </a>
 
-      <nav class="topbar-nav" aria-label="Ana menü">
-        <button type="button" class="nav-link active" data-nav="board">Repertuvar</button>
-        <button type="button" class="nav-link" data-nav="backing">Vokalsiz MP3</button>
-      </nav>
+        <div class="inline-stats" aria-label="Özet istatistikler">
+          <span class="inline-stat"><strong class="mono" id="metricTotal">0</strong> şarkı</span>
+          <span class="inline-stat-sep" aria-hidden="true">·</span>
+          <span class="inline-stat"><strong class="mono metric-mint" id="metricDone">0</strong> hazır</span>
+          <span class="inline-stat-sep" aria-hidden="true">·</span>
+          <span class="inline-stat"><strong class="mono" id="metricBacking">0</strong> MP3</span>
+          <span class="inline-stat-sep" aria-hidden="true">·</span>
+          <span class="inline-stat"><strong class="mono" id="metricProgress">0%</strong></span>
+        </div>
+      </div>
 
       <div class="topbar-actions">
-        <button type="button" class="nav-text-btn" id="openShareBtn">Senkron / Paylaş</button>
-        <button type="button" class="btn btn-primary" id="openAddSongBtn">
+        <button type="button" class="nav-text-btn" id="openShareBtn">Yedek / Paylaş</button>
+        <button type="button" class="btn btn-primary btn-sm" id="openAddSongBtn">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
             <path d="M12 5v14M5 12h14" />
           </svg>
@@ -55,50 +46,8 @@
     </div>
   </header>
 
-  <main id="top">
-    <!-- Hero Section -->
-    <section class="hero">
-      <div class="container hero-inner">
-        <h1 class="hero-title">Repertuvar kontrol odası.</h1>
-        <p class="hero-subtitle">
-          YouTube referanslarını, vokalsiz prova MP3’lerini ve hangi şarkının tamamlandığını tek bir sakin panelde takip edin. WhatsApp karmaşası bitti.
-        </p>
-        <div class="hero-actions">
-          <button type="button" class="btn btn-primary" id="heroAddSongBtn">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            Yeni Şarkı Ekle
-          </button>
-          <button type="button" class="btn btn-ghost" id="heroBackingBtn">Vokalsiz MP3’ler</button>
-        </div>
-
-        <!-- Compact summary metrics -->
-        <div class="hero-metrics" aria-label="Özet istatistikler">
-          <div class="metric-item">
-            <span class="metric-value mono" id="metricTotal">0</span>
-            <span class="metric-label">Toplam Şarkı</span>
-          </div>
-          <div class="metric-divider" aria-hidden="true"></div>
-          <div class="metric-item">
-            <span class="metric-value mono metric-mint" id="metricDone">0</span>
-            <span class="metric-label">Sahneye Hazır</span>
-          </div>
-          <div class="metric-divider" aria-hidden="true"></div>
-          <div class="metric-item">
-            <span class="metric-value mono" id="metricBacking">0</span>
-            <span class="metric-label">Vokalsiz MP3</span>
-          </div>
-          <div class="metric-divider" aria-hidden="true"></div>
-          <div class="metric-item">
-            <span class="metric-value mono" id="metricProgress">0%</span>
-            <span class="metric-label">Hazırlık</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Bioluminescent Bloom Product Showcase / Control Room -->
+  <main id="top" class="app-main">
+    <!-- Direct Control Room App Surface -->
     <section class="showcase-section" id="board">
       <div class="bloom-backdrop" aria-hidden="true"></div>
       <div class="container">
@@ -200,66 +149,18 @@
         </div>
       </div>
     </section>
-
-    <!-- How-to / 3-column feature strip matching DESIGN.md Feature Card -->
-    <section class="features-section">
-      <div class="container">
-        <div class="section-header">
-          <h2 class="section-title">Provada düzen, sade akış.</h2>
-          <p class="section-subtitle">Öğrencilerinle aynı sayfada kalman için ihtiyacın olan üç temel araç.</p>
-        </div>
-        <div class="feature-grid">
-          <article class="feature-card">
-            <div class="feature-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7affb4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="5" width="20" height="14" rx="4" />
-                <polygon points="10,9 16,12 10,15" fill="#7affb4" stroke="none" />
-              </svg>
-            </div>
-            <h3 class="feature-title">YouTube Referansları</h3>
-            <p class="feature-body">Linki yapıştırınca kapak görseli ve şarkı adı otomatik gelir. Kart içinden çıkmadan provada açıp dinleyebilirsiniz.</p>
-          </article>
-
-          <article class="feature-card">
-            <div class="feature-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7affb4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9 18V5l12-2v13" />
-                <circle cx="6" cy="18" r="3" />
-                <circle cx="18" cy="16" r="3" />
-              </svg>
-            </div>
-            <h3 class="feature-title">Vokalsiz MP3 Oynatıcı</h3>
-            <p class="feature-body">Vokallerden ayrılmış MP3 dosyasını sürükleyip ekleyin veya Drive/doğrudan link verin. Hız ayarı ve döngü ile çalışın.</p>
-          </article>
-
-          <article class="feature-card">
-            <div class="feature-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7affb4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4 17l6-6 4 4 6-8" />
-                <circle cx="20" cy="7" r="1.5" fill="#7affb4" />
-              </svg>
-            </div>
-            <h3 class="feature-title">Net Süreç Takibi</h3>
-            <p class="feature-body">Yeni, Çalışılacak, Prova Yapıldı, Sahneye Hazır — sabit 4 aşama ve tek tıkla “Grup Hazır” durumuyla karışmadan ilerleyin.</p>
-          </article>
-        </div>
-      </div>
-    </section>
   </main>
 
-  <footer class="footer">
+  <footer class="footer footer-compact">
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="brand-mark brand-mark-sm" aria-hidden="true"><span class="brand-mark-dot"></span></span>
         <span>404Songs</span>
-        <span class="badge-mono mono" id="appVersionBadge">v1.0.1</span>
+        <span class="badge-mono mono" id="appVersionBadge">v1.0.2</span>
       </div>
-      <p class="footer-note">
-        Değişiklikler tarayıcınızda otomatik saklanır. MP3 dosyaları yerel olarak IndexedDB’de tutulur veya bağlantı/repo üzerinden paylaşılır.
-      </p>
       <div class="footer-actions">
         <button type="button" class="nav-text-btn" id="footerShareBtn">Dışa / İçe Aktar</button>
-        <button type="button" class="nav-text-btn" id="footerClearSamplesBtn">Örnekleri Temizle</button>
+        <button type="button" class="nav-text-btn" id="footerClearSamplesBtn">Listeyi Temizle</button>
       </div>
     </div>
   </footer>
