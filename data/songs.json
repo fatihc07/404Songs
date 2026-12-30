@@ -1,17 +1,16 @@
 {
   "categories": [
-    { "id": "yeniler", "name": "Yeniler", "kind": "new" },
-    { "id": "bakilacak", "name": "Bakılacak", "kind": "review" },
-    { "id": "calisiliyor", "name": "Çalışılıyor", "kind": "active" },
-    { "id": "yarim", "name": "Yarım", "kind": "partial" },
-    { "id": "tamam", "name": "Sahne Hazır", "kind": "done" }
+    { "id": "yeni", "name": "Yeni", "kind": "new" },
+    { "id": "calisilacak", "name": "Çalışılacak", "kind": "review" },
+    { "id": "prova-yapildi", "name": "Prova Yapıldı", "kind": "active" },
+    { "id": "sahneye-hazir", "name": "Sahneye Hazır", "kind": "done" }
   ],
   "songs": [
     {
       "id": "sample_1",
       "title": "Senden Daha Güzel",
       "artist": "Duman",
-      "categoryId": "tamam",
+      "categoryId": "sahneye-hazir",
       "youtubeUrl": "",
       "youtubeId": null,
       "bpm": 122,
@@ -28,7 +27,7 @@
       "id": "sample_2",
       "title": "Do I Wanna Know?",
       "artist": "Arctic Monkeys",
-      "categoryId": "calisiliyor",
+      "categoryId": "prova-yapildi",
       "youtubeUrl": "https://www.youtube.com/watch?v=bpOSxM0rNPM",
       "youtubeId": "bpOSxM0rNPM",
       "bpm": 85,
@@ -45,7 +44,7 @@
       "id": "sample_3",
       "title": "Yalnızlık Senfonisi",
       "artist": "Teoman",
-      "categoryId": "bakilacak",
+      "categoryId": "calisilacak",
       "youtubeUrl": "",
       "youtubeId": null,
       "bpm": 96,

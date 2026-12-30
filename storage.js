@@ -10,12 +10,19 @@ const DB_VERSION = 1;
 const STORE_NAME = 'tracks';
 
 export const DEFAULT_CATEGORIES = [
-  { id: 'yeniler', name: 'Yeniler', kind: 'new' },
-  { id: 'bakilacak', name: 'Bakılacak', kind: 'review' },
-  { id: 'calisiliyor', name: 'Çalışılıyor', kind: 'active' },
-  { id: 'yarim', name: 'Yarım', kind: 'partial' },
-  { id: 'tamam', name: 'Sahne Hazır', kind: 'done' },
+  { id: 'yeni', name: 'Yeni', kind: 'new' },
+  { id: 'calisilacak', name: 'Çalışılacak', kind: 'review' },
+  { id: 'prova-yapildi', name: 'Prova Yapıldı', kind: 'active' },
+  { id: 'sahneye-hazir', name: 'Sahneye Hazır', kind: 'done' },
 ];
+
+const LEGACY_CATEGORY_MAP = {
+  yeniler: 'yeni',
+  bakilacak: 'calisilacak',
+  calisiliyor: 'prova-yapildi',
+  yarim: 'prova-yapildi',
+  tamam: 'sahneye-hazir',
+};
 
 export const DEFAULT_MEMBERS = ['Ben', 'Öğrenci 1', 'Öğrenci 2'];
 
@@ -28,12 +35,15 @@ export function createDefaultState(songs = []) {
 }
 
 function normalizeSongs(songs = []) {
+  const validIds = new Set(DEFAULT_CATEGORIES.map((c) => c.id));
   return songs.map((s) => {
     const legacyReady = Array.isArray(s.memberChecks)
       ? s.memberChecks.length > 0 && s.memberChecks.every(Boolean)
       : false;
+    const mappedCat = LEGACY_CATEGORY_MAP[s.categoryId] || s.categoryId;
     return {
       ...s,
+      categoryId: validIds.has(mappedCat) ? mappedCat : 'yeni',
       groupReady: typeof s.groupReady === 'boolean' ? s.groupReady : legacyReady,
     };
   });
