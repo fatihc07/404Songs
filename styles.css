@@ -43,7 +43,7 @@
   --radius-pill: 999px;
 
   /* Layout */
-  --page-max-width: 1560px;
+  --page-max-width: 100%;
   --section-gap: 80px;
 
   /* Surfaces */
@@ -113,7 +113,7 @@ code {
   width: 100%;
   max-width: var(--page-max-width);
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 clamp(12px, 2vw, 32px);
 }
 
 /* =========================================================
@@ -514,15 +514,15 @@ code {
    ========================================================= */
 .showcase-section {
   position: relative;
-  padding: 20px 0 36px;
-  overflow: hidden;
+  padding: 12px 0 24px;
+  overflow-x: clip;
 }
 
 .bloom-backdrop {
   position: absolute;
   top: 38%;
   left: 50%;
-  width: min(1400px, 140vw);
+  width: min(1600px, 140vw);
   height: 760px;
   transform: translate(-50%, -50%);
   background: var(--gradient-bioluminescent-bloom);
@@ -539,7 +539,7 @@ code {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
   overflow: hidden;
-  min-height: calc(100vh - 140px);
+  min-height: calc(100dvh - 132px);
 }
 
 /* Side Icon Nav Rail */
@@ -785,7 +785,7 @@ code {
    ========================================================= */
 .songs-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 16px;
 }
 
@@ -2320,7 +2320,8 @@ code {
 }
 
 @media (max-width: 960px) {
-  .inline-stats {
+  .inline-stats,
+  .sync-badge {
     display: none;
   }
 
@@ -2328,20 +2329,22 @@ code {
     display: none;
   }
 
+  .room-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search-box {
+    max-width: none;
+    width: 100%;
+  }
+
+  .toolbar-controls {
+    justify-content: space-between;
+  }
+
   .control-room {
     grid-template-columns: 1fr;
-  }
-
-  .side-rail {
-    flex-direction: row;
-    border-right: none;
-    border-bottom: 1px solid var(--border-subtle);
-    padding: 10px 14px;
-    overflow-x: auto;
-  }
-
-  .rail-spacer {
-    display: none;
   }
 
   .feature-grid {
@@ -2366,6 +2369,7 @@ code {
 
   .mini-player-inner {
     grid-template-columns: 1fr auto;
+    gap: 10px;
   }
 
   .mini-progress-wrap {
@@ -2375,26 +2379,55 @@ code {
 }
 
 @media (max-width: 640px) {
+  body {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
   .topbar {
-    height: 68px;
+    height: auto;
+    min-height: 60px;
+    padding: 10px 0;
   }
 
-  .topbar-actions .nav-text-btn,
-  .topbar-actions .btn-ghost {
+  .topbar-inner {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .topbar-actions {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .topbar-actions .btn-sm {
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+
+  .filter-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  .filter-bar::-webkit-scrollbar {
     display: none;
   }
 
-  .hero {
-    padding: 56px 0 32px;
+  .filter-chip {
+    flex-shrink: 0;
   }
 
-  .hero-metrics {
-    gap: 16px;
-    padding: 12px 16px;
+  .control-select {
+    flex: 1;
+    min-width: 0;
   }
 
-  .metric-divider {
-    display: none;
+  .song-card-footer {
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   .field-grid-2,
@@ -2403,15 +2436,35 @@ code {
   }
 
   .room-main {
-    padding: 16px;
+    padding: 14px;
+    gap: 14px;
   }
 
   .container {
-    padding: 0 16px;
+    padding: 0 12px;
+  }
+
+  .modal-backdrop {
+    padding: 10px;
+    align-items: flex-end;
+  }
+
+  .modal {
+    max-height: 92dvh;
+    border-radius: 16px;
+  }
+
+  .modal-header,
+  .modal-body {
+    padding: 16px;
   }
 
   .input-with-action {
     flex-direction: column;
+  }
+
+  .mini-player {
+    padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px));
   }
 }
 
