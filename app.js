@@ -710,10 +710,31 @@ async function fetchYouTubeMetadata({ overwrite = true } = {}) {
   btn.disabled = true;
 
   try {
-    const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(canonicalUrl)}&format=json`;
-    const res = await fetch(oembedUrl);
-    if (!res.ok) throw new Error('oembed fail');
-    const data = await res.json();
+    const encoded = encodeURIComponent(canonicalUrl);
+    let data = null;
+
+    // 1) noembed.com supports CORS (Access-Control-Allow-Origin: *) reliably from GitHub Pages & localhost
+    try {
+      const noembedRes = await fetch(`https://noembed.com/embed?url=${encoded}`);
+      if (noembedRes.ok) {
+        const json = await noembedRes.json();
+        if (json && json.title && !json.error) data = json;
+      }
+    } catch {
+      // fall through to youtube oembed
+    }
+
+    // 2) Fallback: YouTube oEmbed
+    if (!data) {
+      const ytRes = await fetch(`https://www.youtube.com/oembed?url=${encoded}&format=json`);
+      if (ytRes.ok) {
+        const json = await ytRes.json();
+        if (json && json.title) data = json;
+      }
+    }
+
+    if (!data) throw new Error('metadata unavailable');
+
     const { title, artist } = parseSongTitleAndArtist(data.title || '', data.author_name || '');
     lastFetchedYtId = id;
 
