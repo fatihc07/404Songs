@@ -21,7 +21,7 @@ import {
   setDriveApiUrl,
   setStoredSessionHash,
   sha256Hex,
-} from './storage.js?v=1.0.16';
+} from './storage.js?v=1.0.17';
 
 /* =========================================================
    State
@@ -1366,26 +1366,6 @@ function bindEvents() {
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) closeModal(backdrop.id);
     });
-  });
-
-  // Side rail
-  $$('.rail-btn[data-rail]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const mode = btn.dataset.rail;
-      if (mode === 'list') {
-        ui.viewMode = ui.viewMode === 'list' ? 'grid' : 'list';
-      } else {
-        ui.railMode = ui.railMode === mode ? 'all' : mode;
-      }
-      syncRailButtons(ui.railMode);
-      renderAll();
-    });
-  });
-
-  $('#resetModeFilterBtn').addEventListener('click', () => {
-    ui.railMode = 'all';
-    syncRailButtons('all');
-    renderAll();
   });
 
   // Search & Sort & View toggle

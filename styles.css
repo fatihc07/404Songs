@@ -534,7 +534,7 @@ code {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: 60px 1fr;
+  grid-template-columns: 1fr;
   background: var(--surface-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
