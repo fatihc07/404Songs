@@ -21,7 +21,7 @@ import {
   setDriveApiUrl,
   setStoredSessionHash,
   sha256Hex,
-} from './storage.js?v=1.0.14';
+} from './storage.js?v=1.0.15';
 
 /* =========================================================
    State
@@ -506,6 +506,8 @@ function renderSongCard(song) {
 
         ${song.notes ? `<div class="song-note-preview">${escapeHtml(song.notes)}</div>` : ''}
 
+        ${!backing ? `<div class="no-backing-note">Henüz vokalsiz kaydı ekli değil</div>` : ''}
+
         <div class="member-pills" aria-label="Grup hazırlık durumu">
           ${
             ui.isAdmin
@@ -613,7 +615,7 @@ function renderSongListRow(song, index) {
       </div>
       <div class="list-specs">${song.bpm ? `${escapeHtml(song.bpm)} BPM` : '—'} ${song.key ? `· ${escapeHtml(song.key)}` : ''}</div>
       <div class="list-mp3">
-        ${backing ? `<span class="backing-pill">MP3</span>` : `<span class="meta-tag">—</span>`}
+        ${backing ? `<span class="backing-pill">MP3</span>` : `<span class="meta-tag">Kayıt yok</span>`}
       </div>
       <div class="list-actions">
         ${
