@@ -21,7 +21,7 @@ import {
   setDriveApiUrl,
   setStoredSessionHash,
   sha256Hex,
-} from './storage.js?v=1.0.18';
+} from './storage.js?v=1.0.19';
 
 /* =========================================================
    State
@@ -1316,22 +1316,7 @@ function bindEvents() {
       openSongModal(null);
     });
   });
-  ['#openShareBtn', '#footerShareBtn'].forEach((sel) => {
-    $(sel).addEventListener('click', openShareModal);
-  });
-
-  // Clear samples button
-  $('#footerClearSamplesBtn').addEventListener('click', () => {
-    if (!state.songs.length) {
-      toast('Liste zaten boş.');
-      return;
-    }
-    if (!confirm('Listedeki tüm örnek/mevcut şarkıları temizlemek istiyor musunuz?')) return;
-    state.songs = [];
-    persist();
-    renderAll();
-    toast('Liste temizlendi. Kendi şarkılarınızı ekleyebilirsiniz.');
-  });
+  $('#openShareBtn').addEventListener('click', openShareModal);
 
   // Modal close buttons & backdrop click
   $$('[data-close]').forEach((btn) => {

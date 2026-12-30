@@ -43,7 +43,7 @@
   --radius-pill: 999px;
 
   /* Layout */
-  --page-max-width: 1200px;
+  --page-max-width: 1560px;
   --section-gap: 80px;
 
   /* Surfaces */
@@ -539,7 +539,7 @@ code {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
   overflow: hidden;
-  min-height: calc(100vh - 172px);
+  min-height: calc(100vh - 140px);
 }
 
 /* Side Icon Nav Rail */
