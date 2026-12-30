@@ -13,7 +13,7 @@ import {
   saveLocalState,
   setAdminActive,
   sha256Hex,
-} from './storage.js?v=1.0.7';
+} from './storage.js?v=1.0.8';
 
 /* =========================================================
    State
@@ -1434,6 +1434,31 @@ function bindEvents() {
       e.preventDefault();
       togglePlaySong(ui.playingSongId);
     }
+  });
+
+  // Global paste: pasting a YouTube URL anywhere opens Add Song modal pre-filled
+  document.addEventListener('paste', (e) => {
+    const tag = (e.target?.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) {
+      return;
+    }
+    const text = e.clipboardData?.getData('text')?.trim() || '';
+    const ytId = extractYouTubeId(text);
+    if (!ytId) return;
+
+    e.preventDefault();
+    if (!ui.isAdmin) {
+      toast('Şarkı eklemek için yönetici girişi yapın.');
+      $('#adminPasswordInput').value = '';
+      openModal('adminLoginModal');
+      setTimeout(() => $('#adminPasswordInput').focus(), 40);
+      return;
+    }
+
+    openSongModal(null);
+    $('#songYoutubeInput').value = text;
+    lastFetchedYtId = null;
+    fetchYouTubeMetadata({ overwrite: true });
   });
 }
 
