@@ -895,22 +895,24 @@ code {
 .status-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
+  gap: 7px;
+  padding: 6px 13px;
   border-radius: var(--radius-badge);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
-  background: rgba(0, 10, 6, 0.85);
+  letter-spacing: -0.01em;
+  background: rgba(0, 10, 6, 0.88);
   color: var(--color-paper-white);
   border: 1px solid var(--border-strong);
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(8px);
 }
 
 .status-badge .dot {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--color-smoke);
+  flex-shrink: 0;
 }
 
 .status-badge.is-done {
@@ -1539,6 +1541,24 @@ code {
   font-size: 12px;
   color: var(--color-smoke);
   font-weight: 500;
+}
+
+.member-pill.is-readonly,
+.member-check-btn:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.member-pill.is-readonly:hover,
+.member-check-btn:disabled:hover {
+  border-color: var(--border-subtle);
+  color: var(--color-ash-gray);
+}
+
+.member-pill.is-readonly.checked:hover,
+.member-check-btn.checked:disabled:hover {
+  border-color: var(--border-mint);
+  color: var(--color-electric-mint);
 }
 
 .remember-row {

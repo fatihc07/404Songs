@@ -21,7 +21,7 @@ import {
   setDriveApiUrl,
   setStoredSessionHash,
   sha256Hex,
-} from './storage.js?v=1.0.13';
+} from './storage.js?v=1.0.14';
 
 /* =========================================================
    State
@@ -507,10 +507,17 @@ function renderSongCard(song) {
         ${song.notes ? `<div class="song-note-preview">${escapeHtml(song.notes)}</div>` : ''}
 
         <div class="member-pills" aria-label="Grup hazırlık durumu">
-          <button type="button" class="member-pill ${groupReady ? 'checked' : ''}" data-toggle-ready="${escapeHtml(song.id)}" title="Grup hazırlık durumunu değiştir">
-            <span>${groupReady ? '✓' : '·'}</span>
-            <span>${groupReady ? 'Grup Hazır' : 'Henüz Değiliz'}</span>
-          </button>
+          ${
+            ui.isAdmin
+              ? `<button type="button" class="member-pill ${groupReady ? 'checked' : ''}" data-toggle-ready="${escapeHtml(song.id)}" title="Grup hazırlık durumunu değiştir">
+                  <span>${groupReady ? '✓' : '·'}</span>
+                  <span>${groupReady ? 'Grup Hazır' : 'Henüz Değiliz'}</span>
+                </button>`
+              : `<span class="member-pill is-readonly ${groupReady ? 'checked' : ''}">
+                  <span>${groupReady ? '✓' : '·'}</span>
+                  <span>${groupReady ? 'Grup Hazır' : 'Henüz Değiliz'}</span>
+                </span>`
+          }
         </div>
       </div>
 
@@ -1540,6 +1547,7 @@ function bindEvents() {
   });
 
   $('#detailNotesInput').addEventListener('input', (e) => {
+    if (!ui.isAdmin) return;
     const song = state.songs.find((s) => s.id === ui.activeDetailSongId);
     if (!song) return;
     song.notes = e.target.value;
@@ -1547,6 +1555,7 @@ function bindEvents() {
   });
 
   $('#detailGroupReadyBtn').addEventListener('click', () => {
+    if (!ui.isAdmin) return;
     const song = state.songs.find((s) => s.id === ui.activeDetailSongId);
     if (!song) return;
     song.groupReady = !song.groupReady;
